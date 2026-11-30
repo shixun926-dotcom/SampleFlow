@@ -1,0 +1,125 @@
+/* ============================================================
+ * SampleFlow 全局样式
+ * ============================================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--info-text);
+  text-decoration: none;
+}
+
+/* 卡片浮层：靠阴影分层而非边框（规范 §5.1） */
+.sf-card {
+  background: var(--card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--sh-1);
+  padding: var(--space-5);
+}
+
+/* 状态标签：灰底 + 语义圆点（规范 §5.5，三件套） */
+.sf-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--slate-100);
+  color: var(--slate-700);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sf-tag .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* 指标卡（规范 §5.8）：色相统一，靠图标语义区分 */
+.stat-card {
+  color: var(--slate-500);
+  background: var(--card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--sh-1);
+  padding: var(--space-5);
+}
+.stat-card .ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--slate-100);
+  color: var(--slate-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.stat-card .value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.stat-card .label {
+  font-size: 12.5px;
+  color: var(--slate-500);
+}
+
+/* 页面标题区 */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+}
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.page-desc {
+  font-size: 12.5px;
+  color: var(--slate-500);
+  margin-top: 2px;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--slate-300);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--slate-400);
+}
+
+/* 响应式：小屏收起侧边栏留白 */
+@media (max-width: 768px) {
+  .sf-card {
+    padding: var(--space-4);
+  }
+}

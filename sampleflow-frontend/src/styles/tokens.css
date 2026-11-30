@@ -1,0 +1,112 @@
+/* ============================================================
+ * SampleFlow 设计令牌（Design Tokens）
+ * 来源：《前端视觉格调设计规范（Slate 单色系）》v1.0 §9.1
+ * 原则：装饰只用中性色，彩色只承载语义；组件内禁止散落硬编码 hex
+ * ============================================================ */
+
+:root {
+  /* 中性 11 档 */
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --slate-950: #0b1220;
+
+  /* 结构别名 */
+  --bg: #f4f5fa;
+  --card: #ffffff;
+  --line: #e6e8ef;
+  --line-2: #f0f2f7;
+  --ink: #171a21;
+  --ink-2: #4f5563;
+  --ink-3: #8a90a0;
+
+  /* 语义三件套 */
+  --ok: #12a150;
+  --ok-text: #0a7a3c;
+  --ok-bg: #e8f8ee;
+  --warn: #f59e0b;
+  --warn-text: #9a6600;
+  --warn-bg: #fef4e2;
+  --serious: #f97316;
+  --serious-text: #9a3412;
+  --serious-bg: #fef7ec;
+  --crit: #dc3545;
+  --crit-text: #b32430;
+  --crit-bg: #fdecee;
+  --info: #4f6ef7;
+  --info-text: #3b57d6;
+  --info-bg: #eef2ff;
+
+  /* 品牌 */
+  --brand: #e63946;
+  --brand-d: #c42532;
+  --brand-l: #fdecee;
+  --brand-l2: #fff6f7;
+  --brand-2: #ff7a59;
+
+  /* 交互 */
+  --primary: #0f172a;
+  --primary-hover: #1e293b;
+  --on-primary: #ffffff;
+  --focus-ring: rgba(100, 116, 139, 0.14);
+
+  /* 阴影 */
+  --sh-1: 0 1px 2px rgba(20, 24, 40, 0.04), 0 2px 8px rgba(20, 24, 40, 0.04);
+  --sh-2: 0 6px 20px rgba(20, 24, 40, 0.07);
+  --sh-3: 0 18px 48px rgba(20, 24, 40, 0.16);
+
+  /* 间距与圆角（响应式基础） */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* 侧边栏宽度 */
+  --sider-width: 232px;
+  --sider-collapsed: 64px;
+}
+
+/* ============================================================
+ * Element Plus 主题覆盖（将规范映射到组件库变量）
+ * ============================================================ */
+:root {
+  /* 主色改为深中性色（规范：主操作 = slate-900） */
+  --el-color-primary: #0f172a;
+  --el-color-primary-light-3: #475569;
+  --el-color-primary-light-5: #64748b;
+  --el-color-primary-light-7: #94a3b8;
+  --el-color-primary-light-8: #cbd5e1;
+  --el-color-primary-light-9: #f1f5f9;
+  --el-color-primary-dark-2: #1e293b;
+
+  /* 成功/警告/危险/信息 映射语义色 */
+  --el-color-success: #12a150;
+  --el-color-warning: #f59e0b;
+  --el-color-danger: #dc3545;
+  --el-color-error: #dc3545;
+  --el-color-info: #64748b;
+
+  --el-text-color-primary: #171a21;
+  --el-text-color-regular: #4f5563;
+  --el-text-color-secondary: #64748b;
+  --el-border-color: #e6e8ef;
+  --el-border-color-light: #f0f2f7;
+  --el-fill-color-light: #f1f5f9;
+  --el-bg-color-page: #f4f5fa;
+  --el-bg-color: #ffffff;
+  --el-border-radius-base: 6px;
+  --el-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+}

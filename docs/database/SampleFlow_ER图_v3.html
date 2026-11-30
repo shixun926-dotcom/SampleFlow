@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SampleFlow 数据库 ER 图</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --panel: #f7f9fb;
+    --text: #1f2933;
+    --muted: #616161;
+    --border: #d7dde3;
+    --line: #546e7a;
+    --sys: #1565C0;
+    --sample: #00897B;
+    --test: #C0602A;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  header { padding: 24px 28px 8px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  .toolbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 28px; background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .toolbar button {
+    padding: 6px 14px; font-size: 13px; font-family: inherit;
+    color: var(--text); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
+  }
+  .toolbar button:hover { background: #eef1f4; }
+  .toolbar .spacer { flex: 1; }
+  .hint { font-size: 12px; color: var(--muted); }
+  main { padding: 16px 28px 40px; }
+  .diagram {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    overflow: auto;
+  }
+  .diagram svg { display: block; }
+  section { margin-top: 28px; max-width: 1100px; }
+  section h2 {
+    font-size: 16px; font-weight: 600; margin: 0 0 12px;
+    padding-left: 10px; border-left: 4px solid var(--sys);
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; }
+  .legend .tag {
+    display: inline-block; padding: 1px 8px; border-radius: 4px;
+    color: #fff; font-size: 12px; font-weight: 600; margin-right: 6px;
+  }
+  .tag.pk { background: var(--sys); }
+  .tag.fk { background: #78909C; }
+  .tag.sys { background: var(--sys); }
+  .tag.sample { background: var(--sample); }
+  .tag.test { background: var(--test); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+  th { background: var(--panel); font-weight: 600; }
+  code { font-family: Consolas, "Courier New", monospace; }
+  .note { color: var(--muted); font-size: 12px; }
+  footer { padding: 12px 28px 32px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SampleFlow 数据库 ER 图</h1>
+  <div class="meta">依据《SampleFlow 项目文档》第六章 6.4 节 · 编制日期 2026-11-30 · 共 17 张表</div>
+</header>
+
+<div class="toolbar">
+  <button onclick="toggleFieldAsterisk()">显示/隐藏待确认字段 *</button>
+  <button onclick="toggleFkTarget()">外键引用目标</button>
+  <span class="spacer"></span>
+  <span class="hint">滚轮缩放 · 拖拽平移 · 双击复位</span>
+</div>
+
+<main>
+  <div class="diagram" id="diagram"></div>
+
+  <section>
+    <h2>图例</h2>
+    <div class="legend">
+      <span><span class="tag pk">PK</span>主键</span>
+      <span><span class="tag fk">FK</span>外键</span>
+      <span><span class="tag sys">●</span>系统与权限</span>
+      <span><span class="tag sample">●</span>样品业务</span>
+      <span><span class="tag test">●</span>检测业务</span>
+      <span><code>*</code> 字段由本设计建议，项目文档未给出，待确认</span>
+      <span>1 : N 关系（父表端短横线，子表端三叉线）</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>关系清单</h2>
+    <table>
+      <thead><tr><th>编号</th><th>父表 (1)</th><th>子表 (N)</th><th>外键</th><th>业务含义</th></tr></thead>
+      <tbody>
+        <tr><td>R01</td><td>sys_department</td><td>sys_user</td><td>department_id</td><td>部门下有多名用户</td></tr>
+        <tr><td>R02</td><td>sys_user</td><td>sys_user_role</td><td>user_id</td><td>用户拥有多个角色</td></tr>
+        <tr><td>R03</td><td>sys_role</td><td>sys_user_role</td><td>role_id</td><td>角色分配给多个用户</td></tr>
+        <tr><td>R04</td><td>sys_user</td><td>operation_log</td><td>user_id</td><td>用户产生操作日志</td></tr>
+        <tr><td>R05</td><td>sys_user</td><td>file_record</td><td>upload_user_id</td><td>用户上传文件</td></tr>
+        <tr><td>R06</td><td>sample_category</td><td>sample</td><td>category_id</td><td>分类下有多份样品</td></tr>
+        <tr><td>R07</td><td>sample_location</td><td>sample</td><td>current_location_id</td><td>样品当前位置</td></tr>
+        <tr><td>R08</td><td>sys_user</td><td>sample</td><td>current_keeper_id</td><td>样品当前保管人</td></tr>
+        <tr><td>R09</td><td>sample</td><td>sample_storage</td><td>sample_id</td><td>样品多次出入库</td></tr>
+        <tr><td>R10</td><td>sample_location</td><td>sample_storage</td><td>location_id</td><td>存放记录对应位置</td></tr>
+        <tr><td>R11</td><td>sys_user</td><td>sample_storage</td><td>operator_id</td><td>出入库操作人</td></tr>
+        <tr><td>R12</td><td>sample</td><td>sample_transfer</td><td>sample_id</td><td>样品多次交接</td></tr>
+        <tr><td>R13</td><td>sys_user</td><td>sample_transfer</td><td>from_user_id / to_user_id</td><td>交接双方</td></tr>
+        <tr><td>R14</td><td>sample</td><td>test_task</td><td>sample_id</td><td>一份样品多个检测任务</td></tr>
+        <tr><td>R15</td><td>test_item</td><td>test_task</td><td>test_item_id</td><td>检测项目用于多个任务</td></tr>
+        <tr><td>R16</td><td>sys_user</td><td>test_task</td><td>assigned_user_id / create_by</td><td>任务检测人 / 创建人</td></tr>
+        <tr><td>R17</td><td>test_task</td><td>test_result</td><td>task_id</td><td>任务多次提交（版本）</td></tr>
+        <tr><td>R18</td><td>sys_user</td><td>test_result</td><td>tester_id</td><td>结果录入人</td></tr>
+        <tr><td>R19</td><td>test_task</td><td>test_review</td><td>task_id</td><td>任务多次审核</td></tr>
+        <tr><td>R20</td><td>test_result</td><td>test_review</td><td>result_id</td><td>审核针对具体版本结果</td></tr>
+        <tr><td>R21</td><td>sys_user</td><td>test_review</td><td>reviewer_id</td><td>审核人</td></tr>
+        <tr><td>R22</td><td>sample</td><td>test_report</td><td>sample_id</td><td>样品生成报告</td></tr>
+        <tr><td>R23</td><td>test_report</td><td>test_report_item</td><td>report_id</td><td>报告包含多个任务</td></tr>
+        <tr><td>R24</td><td>test_task</td><td>test_report_item</td><td>task_id</td><td>任务被报告收录</td></tr>
+      </tbody>
+    </table>
+    <p class="note">sys_user 与 sys_role 为多对多，经 R02+R03 由 sys_user_role 实现；test_report 与 test_task 为多对多，经 R23+R24 由 test_report_item 实现。</p>
+  </section>
+
+  <section>
+    <h2>待确认事项</h2>
+    <table>
+      <thead><tr><th>编号</th><th>事项</th><th>影响</th></tr></thead>
+      <tbody>
+        <tr><td>TBC-09</td><td>是否新增 sample_location 表</td><td>决定 current_location_id 的实现方式</td></tr>
+        <tr><td>—</td><td>是否新增 test_report_item 表</td><td>决定报告与任务的关联方式</td></tr>
+        <tr><td>TBC-04</td><td>test_task.create_by 对应哪个角色</td><td>权限设计</td></tr>
+        <tr><td>TBC-05</td><td>task_status、review_status、transfer_status、priority 的枚举值</td><td>字段类型</td></tr>
+        <tr><td>TBC-10</td><td>全部字段类型、主外键约束、唯一索引</td><td>正式建表脚本</td></tr>
+        <tr><td>—</td><td>带 * 的 10 张表字段是否采纳</td><td>数据字典定稿</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer>SampleFlow 数据库设计说明 · 由项目文档生成 · 建议新增 2 张表：sample_location、test_report_item</footer>
+
+<script>
+  const SYS = { color: '#1565C0', bg: '#F3F7FC', label: '系统与权限' };
+  const SAMPLE = { color: '#00897B', bg: '#F1FAF8', label: '样品业务' };
+  const TEST = { color: '#C0602A', bg: '#FDF6F1', label: '检测业务' };
+  const LINE = '#546E7A';
+  const TEXT = '#212121';
+  const MUTED = '#616161';
+  const BORDER = '#9AA7B2';
+  const WHITE = '#FFFFFF';
+
+  const TW = 240;
+  const HDR = 30;
+  const RH = 22;
+  const PADX = 40;
+  const PADY = 70;
+  const COLGAP = 300;
+
+  const NS = 'http://www.w3.org/2000/svg';
+
+  function el(name, attrs, parent) {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  const tables = [
+    { name: 'sys_department', zone: 'sys', x: 0, y: 0, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'department_name', sug: true }, { n: 'parent_id', sug: true }, { n: 'status', sug: true }, { n: 'create_time', sug: true } ] },
+    { name: 'sys_user', zone: 'sys', x: 1, y: 0, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'username', sug: true }, { n: 'password', sug: true }, { n: 'real_name', sug: true },
+      { n: 'department_id', kind: 'FK', target: 'sys_department', sug: true }, { n: 'phone', sug: true }, { n: 'email', sug: true }, { n: 'status', sug: true }, { n: 'create_time', sug: true } ] },
+    { name: 'sys_user_role', zone: 'sys', x: 2, y: 0, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'user_id', kind: 'FK', target: 'sys_user', sug: true }, { n: 'role_id', kind: 'FK', target: 'sys_role', sug: true } ] },
+    { name: 'sys_role', zone: 'sys', x: 2, y: 1, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'role_code', sug: true }, { n: 'role_name', sug: true }, { n: 'description', sug: true }, { n: 'status', sug: true }, { n: 'create_time', sug: true } ] },
+    { name: 'operation_log', zone: 'sys', x: 0, y: 2, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'user_id', kind: 'FK', target: 'sys_user', sug: true }, { n: 'operation_type', sug: true }, { n: 'biz_type', sug: true }, { n: 'biz_id', sug: true },
+      { n: 'operation_desc', sug: true }, { n: 'ip', sug: true }, { n: 'operation_time', sug: true } ] },
+    { name: 'file_record', zone: 'sys', x: 1, y: 2, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'biz_type', sug: true }, { n: 'biz_id', sug: true }, { n: 'file_name', sug: true }, { n: 'file_path', sug: true }, { n: 'file_size', sug: true },
+      { n: 'upload_user_id', kind: 'FK', target: 'sys_user', sug: true }, { n: 'upload_time', sug: true } ] },
+
+    { name: 'sample_category', zone: 'sample', x: 0, y: 0, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'category_code', sug: true }, { n: 'category_name', sug: true }, { n: 'parent_id', sug: true }, { n: 'status', sug: true }, { n: 'create_time', sug: true } ] },
+    { name: 'sample', zone: 'sample', x: 1, y: 0, fields: [
+      { n: 'id', kind: 'PK' }, { n: 'sample_code' }, { n: 'sample_name' }, { n: 'category_id', kind: 'FK', target: 'sample_category' }, { n: 'source_unit' },
+      { n: 'sample_description' }, { n: 'received_time' }, { n: 'current_status' }, { n: 'current_location_id', kind: 'FK', target: 'sample_location' },
+      { n: 'current_keeper_id', kind: 'FK', target: 'sys_user' }, { n: 'qr_token' }, { n: 'create_time' }, { n: 'update_time' } ] },
+    { name: 'sample_location', zone: 'sample', x: 2, y: 0, neu: true, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'location_code', sug: true }, { n: 'location_name', sug: true }, { n: 'location_type', sug: true }, { n: 'status', sug: true }, { n: 'create_time', sug: true } ] },
+    { name: 'sample_storage', zone: 'sample', x: 2, y: 1, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'sample_id', kind: 'FK', target: 'sample', sug: true }, { n: 'location_id', kind: 'FK', target: 'sample_location', sug: true }, { n: 'action_type', sug: true },
+      { n: 'operator_id', kind: 'FK', target: 'sys_user', sug: true }, { n: 'storage_time', sug: true }, { n: 'remark', sug: true }, { n: 'create_time', sug: true } ] },
+    { name: 'sample_transfer', zone: 'sample', x: 2, y: 2, fields: [
+      { n: 'id', kind: 'PK' }, { n: 'sample_id', kind: 'FK', target: 'sample' }, { n: 'from_user_id', kind: 'FK', target: 'sys_user' }, { n: 'to_user_id', kind: 'FK', target: 'sys_user' },
+      { n: 'transfer_time' }, { n: 'receive_time' }, { n: 'transfer_status' }, { n: 'remark' } ] },
+
+    { name: 'test_item', zone: 'test', x: 0, y: 0, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'item_code', sug: true }, { n: 'item_name', sug: true }, { n: 'default_unit', sug: true }, { n: 'default_method', sug: true }, { n: 'status', sug: true }, { n: 'create_time', sug: true } ] },
+    { name: 'test_task', zone: 'test', x: 1, y: 0, fields: [
+      { n: 'id', kind: 'PK' }, { n: 'task_code' }, { n: 'sample_id', kind: 'FK', target: 'sample' }, { n: 'test_item_id', kind: 'FK', target: 'test_item' }, { n: 'assigned_user_id', kind: 'FK', target: 'sys_user' },
+      { n: 'task_status' }, { n: 'priority' }, { n: 'plan_finish_time' }, { n: 'actual_finish_time' }, { n: 'create_time' }, { n: 'create_by', kind: 'FK', target: 'sys_user', sug: true } ] },
+    { name: 'test_report_item', zone: 'test', x: 2, y: 0, neu: true, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'report_id', kind: 'FK', target: 'test_report', sug: true }, { n: 'task_id', kind: 'FK', target: 'test_task', sug: true } ] },
+    { name: 'test_report', zone: 'test', x: 3, y: 0, fields: [
+      { n: 'id', kind: 'PK', sug: true }, { n: 'report_no', sug: true }, { n: 'sample_id', kind: 'FK', target: 'sample', sug: true }, { n: 'report_path', sug: true }, { n: 'generated_time', sug: true },
+      { n: 'status', sug: true }, { n: 'create_time', sug: true } ] },
+    { name: 'test_result', zone: 'test', x: 1, y: 1, fields: [
+      { n: 'id', kind: 'PK' }, { n: 'task_id', kind: 'FK', target: 'test_task' }, { n: 'test_value' }, { n: 'test_unit' }, { n: 'test_method' }, { n: 'test_remark' },
+      { n: 'tester_id', kind: 'FK', target: 'sys_user' }, { n: 'test_time' }, { n: 'version' } ] },
+    { name: 'test_review', zone: 'test', x: 2, y: 1, fields: [
+      { n: 'id', kind: 'PK' }, { n: 'task_id', kind: 'FK', target: 'test_task' }, { n: 'result_id', kind: 'FK', target: 'test_result' }, { n: 'reviewer_id', kind: 'FK', target: 'sys_user' },
+      { n: 'review_status' }, { n: 'review_comment' }, { n: 'review_time' } ] },
+  ];
+
+  const zoneX = { sys: PADX, sample: PADX + 3 * COLGAP, test: PADX + 3 * COLGAP };
+  const zoneY = { sys: PADY + 40, sample: PADY + 40, test: PADY + 40 + 4 * 210 + 40 };
+  const rowH = { sys: 150, sample: 210, test: 210 };
+
+  const pos = {};
+  tables.forEach(t => {
+    const x = zoneX[t.zone] + t.x * COLGAP;
+    const y = zoneY[t.zone] + t.y * rowH[t.zone];
+    pos[t.name] = { x, y, w: TW, h: HDR + RH * t.fields.length };
+  });
+
+  let maxX = 0, maxY = 0;
+  tables.forEach(t => {
+    const p = pos[t.name];
+    maxX = Math.max(maxX, p.x + p.w);
+    maxY = Math.max(maxY, p.y + p.h);
+  });
+  const W = maxX + PADX;
+  const H = maxY + 120;
+
+  const svg = el('svg', { xmlns: NS, width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img' });
+  el('title', {}, svg).textContent = 'SampleFlow 数据库 ER 图';
+  el('desc', {}, svg).textContent = '包含系统与权限、样品业务、检测业务三区共 17 张表的物理模型 ER 图';
+
+  const title = el('text', { x: PADX, y: 30, 'font-size': 22, 'font-weight': 600, fill: '#1F2933' }, svg);
+  title.textContent = 'SampleFlow 数据库 ER 图（物理模型）';
+
+  const zones = {
+    sys: { x0: PADX - 20, x1: PADX + 3 * COLGAP - 20, y0: PADY + 10, y1: zoneY.sys + 2 * rowH.sys + 40 },
+    sample: { x0: PADX + 3 * COLGAP - 20, x1: maxX, y0: PADY + 10, y1: zoneY.sample + 3 * rowH.sample + 40 },
+    test: { x0: PADX + 3 * COLGAP - 20, x1: maxX, y0: zoneY.test - 30, y1: zoneY.test + 2 * rowH.test + 40 },
+  };
+  const zoneColor = { sys: SYS, sample: SAMPLE, test: TEST };
+
+  Object.keys(zones).forEach(k => {
+    const z = zones[k];
+    const zc = zoneColor[k];
+    el('rect', { x: z.x0, y: z.y0, width: z.x1 - z.x0, height: z.y1 - z.y0, rx: 14, fill: zc.bg, stroke: zc.color, 'stroke-width': 1.2, 'stroke-dasharray': '8 5' }, svg);
+    const t = el('text', { x: z.x0 + 18, y: z.y0 + 26, 'font-size': 15, 'font-weight': 600, fill: zc.color }, svg);
+    t.textContent = zc.label;
+  });
+
+  const edges = [
+    { p: 'sys_department', c: 'sys_user', pc: 0, cc: 4 },
+    { p: 'sys_user', c: 'sys_user_role', pc: 0, cc: 1 },
+    { p: 'sys_role', c: 'sys_user_role', pc: 0, cc: 2 },
+    { p: 'sys_user', c: 'operation_log', pc: 0, cc: 1 },
+    { p: 'sys_user', c: 'file_record', pc: 0, cc: 6 },
+    { p: 'sample_category', c: 'sample', pc: 0, cc: 3 },
+    { p: 'sample_location', c: 'sample', pc: 0, cc: 8 },
+    { p: 'sys_user', c: 'sample', pc: 0, cc: 9 },
+    { p: 'sample', c: 'sample_storage', pc: 0, cc: 1 },
+    { p: 'sample_location', c: 'sample_storage', pc: 0, cc: 2 },
+    { p: 'sys_user', c: 'sample_storage', pc: 0, cc: 4 },
+    { p: 'sample', c: 'sample_transfer', pc: 0, cc: 1 },
+    { p: 'sys_user', c: 'sample_transfer', pc: 0, cc: 2 },
+    { p: 'sys_user', c: 'sample_transfer', pc: 0, cc: 3 },
+    { p: 'sample', c: 'test_task', pc: 0, cc: 2 },
+    { p: 'test_item', c: 'test_task', pc: 0, cc: 3 },
+    { p: 'sys_user', c: 'test_task', pc: 0, cc: 4 },
+    { p: 'test_task', c: 'test_result', pc: 0, cc: 1 },
+    { p: 'sys_user', c: 'test_result', pc: 0, cc: 6 },
+    { p: 'test_task', c: 'test_review', pc: 0, cc: 1 },
+    { p: 'test_result', c: 'test_review', pc: 0, cc: 2 },
+    { p: 'sys_user', c: 'test_review', pc: 0, cc: 3 },
+    { p: 'sample', c: 'test_report', pc: 0, cc: 2 },
+    { p: 'test_report', c: 'test_report_item', pc: 0, cc: 1 },
+    { p: 'test_task', c: 'test_report_item', pc: 0, cc: 2 },
+  ];
+
+  const edgesG = el('g', {}, svg);
+  edges.forEach(e => {
+    const pp = pos[e.p], cp = pos[e.c];
+    const py = pp.y + HDR + RH * e.pc + RH / 2;
+    const cy = cp.y + HDR + RH * e.cc + RH / 2;
+    const fromRight = cp.x >= pp.x + pp.w;
+    const toLeft = pp.x >= cp.x + cp.w;
+    const x1 = fromRight ? pp.x + pp.w : pp.x;
+    const x2 = toLeft ? cp.x + cp.w : cp.x;
+    const midx = (x1 + x2) / 2;
+    const d = `M ${x1} ${py} L ${midx} ${py} L ${midx} ${cy} L ${x2} ${cy}`;
+    el('path', { d, fill: 'none', stroke: LINE, 'stroke-width': 1.3 }, edgesG);
+    const ux = x2 >= midx ? 1 : -1;
+    const footX = x2 - ux * 14;
+    el('path', {
+      d: `M ${x2} ${cy} L ${footX} ${cy - 6} M ${x2} ${cy} L ${footX} ${cy} M ${x2} ${cy} L ${footX} ${cy + 6}`,
+      fill: 'none', stroke: LINE, 'stroke-width': 1.3
+    }, edgesG);
+    const tickX = x1 + ux * 12;
+    el('path', { d: `M ${tickX} ${py - 6} L ${tickX} ${py + 6}`, fill: 'none', stroke: LINE, 'stroke-width': 1.6 }, edgesG);
+  });
+
+  const boxesG = el('g', {}, svg);
+  tables.forEach(t => {
+    const p = pos[t.name];
+    const zc = zoneColor[t.zone];
+    el('rect', { x: p.x, y: p.y, width: p.w, height: p.h, rx: 7, fill: WHITE, stroke: BORDER, 'stroke-width': 1 }, boxesG);
+    el('rect', { x: p.x, y: p.y, width: p.w, height: HDR, rx: 7, fill: zc.color }, boxesG);
+    el('rect', { x: p.x, y: p.y + HDR / 2, width: p.w, height: HDR / 2, fill: zc.color }, boxesG);
+    const nameT = el('text', { x: p.x + 12, y: p.y + HDR / 2 + 5, 'font-size': 14, 'font-weight': 600, fill: WHITE, 'font-family': 'Consolas, monospace' }, boxesG);
+    nameT.textContent = t.name;
+    if (t.neu) {
+      el('rect', { x: p.x - 4, y: p.y - 4, width: p.w + 8, height: p.h + 8, rx: 9, fill: 'none', stroke: zc.color, 'stroke-width': 1.4, 'stroke-dasharray': '7 5' }, boxesG);
+    }
+    t.fields.forEach((f, i) => {
+      const fy = p.y + HDR + RH * i + RH / 2;
+      if (i > 0) {
+        el('line', { x1: p.x, y1: p.y + HDR + RH * i, x2: p.x + p.w, y2: p.y + HDR + RH * i, stroke: '#E3E8EC', 'stroke-width': 1 }, boxesG);
+      }
+      let bx = p.x + 10;
+      if (f.kind) {
+        const bw = f.kind === 'PK' ? 26 : 22;
+        el('rect', { x: bx, y: fy - 8, width: bw, height: 16, rx: 4, fill: f.kind === 'PK' ? zc.color : '#78909C' }, boxesG);
+        const bt = el('text', { x: bx + bw / 2, y: fy + 1, 'font-size': 10, 'font-weight': 600, fill: WHITE, 'text-anchor': 'middle' }, boxesG);
+        bt.textContent = f.kind;
+        bx += bw + 8;
+      }
+      const ft = el('text', {
+        x: bx, y: fy + 4, 'font-size': 12, fill: TEXT, 'font-family': 'Consolas, monospace',
+        class: f.sug ? 'sug' : ''
+      }, boxesG);
+      ft.textContent = f.n + (f.sug ? '*' : '');
+      if (f.target) {
+        const tgt = el('text', {
+          x: p.x + p.w - 10, y: fy + 4, 'font-size': 10, fill: MUTED, 'text-anchor': 'end',
+          class: 'fktgt'
+        }, boxesG);
+        tgt.textContent = '→ ' + f.target;
+      }
+    });
+  });
+
+  document.getElementById('diagram').appendChild(svg);
+
+  const container = document.getElementById('diagram');
+  let scale = 1, tx = 0, ty = 0;
+  let dragging = false, startX = 0, startY = 0;
+
+  container.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    scale = Math.min(3, Math.max(0.3, scale * delta));
+    apply();
+  }, { passive: false });
+
+  container.addEventListener('mousedown', (e) => {
+    dragging = true; startX = e.clientX - tx; startY = e.clientY - ty;
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    tx = e.clientX - startX; ty = e.clientY - startY;
+    apply();
+  });
+  window.addEventListener('mouseup', () => { dragging = false; });
+  container.addEventListener('dblclick', () => { scale = 1; tx = 0; ty = 0; apply(); });
+
+  function apply() {
+    svg.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    svg.style.transformOrigin = '0 0';
+  }
+
+  function toggleFieldAsterisk() {
+    document.querySelectorAll('.sug').forEach(e => {
+      const cur = e.textContent;
+      e.textContent = cur.endsWith('*') ? cur.slice(0, -1) : cur + '*';
+    });
+  }
+  function toggleFkTarget() {
+    document.querySelectorAll('.fktgt').forEach(e => {
+      e.style.display = e.style.display === 'none' ? '' : 'none';
+    });
+  }
+</script>
+</body>
+</html>

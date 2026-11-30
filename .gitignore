@@ -1,0 +1,38 @@
+# 依赖
+node_modules/
+sampleflow-frontend/dist/
+
+# 日志
+*.log
+npm-debug.log*
+logs/
+
+# 编辑器
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 后端构建产物
+sampleflow-backend/target/
+sampleflow-backend/uploads/
+
+# 环境配置（含本地密码，勿提交）
+.env
+.env.local
+application-local.yml
+sampleflow-backend/src/main/resources/application-local.yml
+
+# 工作区本地数据（含敏感信息，勿提交）
+.workbuddy/
+output/
+
+# 构建临时产物
+sampleflow-frontend/vite.config.d.ts
+sampleflow-frontend/vite.config.js
