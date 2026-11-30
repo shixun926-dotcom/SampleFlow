@@ -115,6 +115,7 @@ CREATE TABLE sample (
     create_by           BIGINT       NULL COMMENT '登记人ID',
     create_time         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    version             INT          NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     PRIMARY KEY (id),
     UNIQUE KEY uk_sample_code (sample_code),
     UNIQUE KEY uk_qr_token (qr_token),
@@ -196,6 +197,7 @@ CREATE TABLE test_task (
     create_by          BIGINT      NULL COMMENT '创建人ID',
     create_time        DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     update_time        DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    version            INT         NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     PRIMARY KEY (id),
     UNIQUE KEY uk_task_code (task_code),
     KEY idx_sample (sample_id),
@@ -308,6 +310,55 @@ CREATE TABLE operation_log (
     KEY idx_biz (biz_type, biz_id),
     CONSTRAINT fk_log_user FOREIGN KEY (user_id) REFERENCES sys_user (id)
 ) ENGINE=InnoDB COMMENT='操作审计日志';
+
+-- ------------------------------------------------------------
+-- 二维码/条形码凭证表（凭证独立于业务对象，统一承载生成/扫描/失效/撤销）
+-- ------------------------------------------------------------
+CREATE TABLE qr_credential (
+    id              BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    credential_no   VARCHAR(32)  NOT NULL COMMENT '凭证编号',
+    credential_token VARCHAR(64) NOT NULL COMMENT '随机 token（码内定位标识）',
+    biz_type        VARCHAR(32)  NOT NULL COMMENT '绑定对象类型：SAMPLE/TASK/REPORT',
+    biz_id          BIGINT       NOT NULL COMMENT '绑定对象ID',
+    code_type       VARCHAR(16)  NOT NULL DEFAULT 'QR' COMMENT '码类型：QR/BARCODE',
+    status          VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE' COMMENT '状态：ACTIVE/EXPIRED/REVOKED/EXHAUSTED',
+    issuer_id       BIGINT       NOT NULL COMMENT '生成人ID',
+    issued_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '生成时间',
+    expire_at       DATETIME     NULL COMMENT '有效期截止（NULL=永久）',
+    max_scan_count  INT          NULL COMMENT '最大扫描次数（NULL=不限）',
+    used_scan_count INT          NOT NULL DEFAULT 0 COMMENT '已扫描次数',
+    remark          VARCHAR(255) NULL COMMENT '用途说明',
+    version         INT          NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
+    create_time     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_credential_no (credential_no),
+    UNIQUE KEY uk_credential_token (credential_token),
+    KEY idx_biz (biz_type, biz_id),
+    KEY idx_status (status),
+    KEY idx_issuer (issuer_id)
+) ENGINE=InnoDB COMMENT='二维码/条形码凭证';
+
+-- ------------------------------------------------------------
+-- 二维码/条形码扫描审计表（防重放 + 可追溯）
+-- ------------------------------------------------------------
+CREATE TABLE qr_scan_log (
+    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    credential_id    BIGINT       NOT NULL COMMENT '凭证ID',
+    credential_token VARCHAR(64)  NOT NULL COMMENT '冗余 token',
+    scanner_id       BIGINT       NULL COMMENT '扫描人ID（NULL=匿名）',
+    scan_time        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '扫描时间',
+    scan_result      VARCHAR(16)  NOT NULL COMMENT '结果：SUCCESS/EXPIRED/REVOKED/EXHAUSTED/INVALID/DENIED',
+    client_ip        VARCHAR(64)  NULL COMMENT '来源IP',
+    user_agent       VARCHAR(255) NULL COMMENT '客户端标识',
+    nonce            VARCHAR(64)  NOT NULL COMMENT '防重放随机数',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_nonce (nonce),
+    KEY idx_credential (credential_id),
+    KEY idx_token (credential_token),
+    KEY idx_scanner (scanner_id),
+    KEY idx_time (scan_time)
+) ENGINE=InnoDB COMMENT='凭证扫描审计日志';
 
 -- ================================================================
 -- 6. 初始化数据

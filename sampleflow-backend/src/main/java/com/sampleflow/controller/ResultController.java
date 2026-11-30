@@ -22,6 +22,7 @@ public class ResultController {
     private final ResultService resultService;
 
     @PostMapping("/submit")
+    @PreAuthorize("hasAnyRole('ADMIN','TESTER')")
     public ApiResult<TestResult> submit(@RequestParam Long taskId, @RequestBody TestResult result) {
         return ApiResult.ok(resultService.submit(taskId, result));
     }

@@ -84,11 +84,17 @@ const menus = [
   { path: '/report', title: '检测报告', icon: 'Files' },
   { path: '/statistics', title: '数据统计', icon: 'DataAnalysis' },
   { path: '/system/user', title: '用户管理', icon: 'User', role: 'ADMIN' },
-  { path: '/system/log', title: '操作日志', icon: 'Tickets', role: 'ADMIN' }
+  { path: '/system/log', title: '操作日志', icon: 'Tickets', role: 'ADMIN' },
+  { path: '/system/credential', title: '凭证管理', icon: 'FullScreen', roles: ['ADMIN', 'SAMPLE_ADMIN', 'LAB_LEADER'] }
 ]
 
 const visibleMenus = computed(() =>
-  menus.filter((m) => !m.role || userStore.hasRole(m.role))
+  menus.filter((m) => {
+    if (m.roles) {
+      return m.roles.some((r: string) => userStore.hasRole(r))
+    }
+    return !m.role || userStore.hasRole(m.role)
+  })
 )
 
 const avatarText = computed(() =>

@@ -2,12 +2,20 @@
 
 基于 Vue 3 + Spring Boot 3 的前后端分离企业级业务管理系统，实现样品从接收、登记、二维码身份标识、入库流转、检测任务、结果审核到报告生成的全生命周期追踪。
 
+## 功能特性
+
+- **样品全生命周期**：登记 → 二维码 → 入库 → 流转交接 → 检测任务 → 结果审核 → 报告，四套独立状态机（样品/任务/审核/交接）
+- **二维码/条形码凭证**：独立凭证实体，支持生成、扫描验证、撤销、补发，含有效期、扫描次数、防重放（nonce）、扫描审计
+- **权限控制**：5 角色 RBAC + 方法级 `@PreAuthorize` + 乐观锁防并发
+- **文件上传**：阿里云 OSS / 本地存储双模式
+- **一键启动**：后端托管前端产物，访问 8080 即可
+
 ## 技术栈
 
 | 端 | 技术 |
 |---|---|
 | 前端 | Vue 3 · TypeScript · Vite · Element Plus · Pinia · Vue Router · ECharts · html5-qrcode |
-| 后端 | Java 17 · Spring Boot 3 · Spring Security · JWT · MyBatis-Plus · MySQL 8 · Redis · ZXing · Knife4j |
+| 后端 | Java 17 · Spring Boot 3 · Spring Security · JWT · MyBatis-Plus · MySQL 8 · Redis · ZXing · 阿里云 OSS · Knife4j |
 
 ## 目录结构
 

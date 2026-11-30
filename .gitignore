@@ -36,3 +36,4 @@ output/
 # 构建临时产物
 sampleflow-frontend/vite.config.d.ts
 sampleflow-frontend/vite.config.js
+*.tsbuildinfo

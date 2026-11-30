@@ -40,6 +40,7 @@ public class TaskController {
     }
 
     @PostMapping("/{id}/start")
+    @PreAuthorize("hasAnyRole('ADMIN','TESTER')")
     public ApiResult<Void> start(@PathVariable Long id) {
         taskService.start(id);
         return ApiResult.ok();
@@ -53,6 +54,7 @@ public class TaskController {
     }
 
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('ADMIN','LAB_LEADER','REVIEWER')")
     public ApiResult<Void> status(@PathVariable Long id, @RequestParam String status) {
         taskService.updateStatus(id, TaskStatus.valueOf(status));
         return ApiResult.ok();

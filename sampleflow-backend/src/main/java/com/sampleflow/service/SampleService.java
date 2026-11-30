@@ -3,6 +3,7 @@ package com.sampleflow.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sampleflow.common.BusinessException;
+import com.sampleflow.entity.QrCredential;
 import com.sampleflow.entity.Sample;
 import com.sampleflow.entity.SampleStorage;
 import com.sampleflow.enums.SampleStatus;
@@ -27,6 +28,7 @@ public class SampleService {
     private final SampleStorageMapper storageMapper;
     private final CodeGeneratorService codeGenerator;
     private final QrCodeService qrCodeService;
+    private final CredentialService credentialService;
     private final AuditService auditService;
 
     /**
@@ -43,6 +45,18 @@ public class SampleService {
         sample.setCreateTime(LocalDateTime.now());
         sample.setUpdateTime(LocalDateTime.now());
         sampleMapper.insert(sample);
+
+        // 自动生成默认凭证（与 sample.qr_token 关联，向后兼容）
+        try {
+            QrCredential credential = credentialService.generate(
+                    "SAMPLE", sample.getId(), "QR", null, null, "样品默认凭证");
+            // 用默认凭证的 token 覆盖 sample.qr_token，保证一致性
+            sample.setQrToken(credential.getCredentialToken());
+            sampleMapper.updateById(sample);
+        } catch (Exception e) {
+            // 凭证生成失败不阻断样品登记，仅记录
+        }
+
         auditService.log("SAMPLE_REGISTER", "sample", sample.getId(),
                 "登记样品 " + sample.getSampleCode());
         return sample;

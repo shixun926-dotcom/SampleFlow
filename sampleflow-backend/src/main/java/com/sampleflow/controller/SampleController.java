@@ -55,6 +55,7 @@ public class SampleController {
     }
 
     @PutMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('ADMIN','SAMPLE_ADMIN')")
     public ApiResult<Void> updateStatus(@PathVariable Long id, @RequestParam String status) {
         sampleService.updateStatus(id, SampleStatus.valueOf(status));
         return ApiResult.ok();

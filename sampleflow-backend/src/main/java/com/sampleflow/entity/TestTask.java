@@ -3,6 +3,7 @@ package com.sampleflow.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.Version;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -24,4 +25,8 @@ public class TestTask {
     private Long createBy;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
+
+    /** 乐观锁版本号 */
+    @Version
+    private Integer version;
 }

@@ -83,6 +83,12 @@ const routes: RouteRecordRaw[] = [
         name: 'LogManage',
         component: () => import('@/views/system/LogManage.vue'),
         meta: { title: '操作日志', icon: 'Tickets', role: 'ADMIN' }
+      },
+      {
+        path: 'system/credential',
+        name: 'CredentialManage',
+        component: () => import('@/views/system/CredentialManage.vue'),
+        meta: { title: '凭证管理', icon: 'FullScreen', role: 'ADMIN' }
       }
     ]
   }

@@ -60,6 +60,8 @@ public class SecurityConfig {
                         "/swagger-ui/**", "/swagger-resources/**").permitAll()
                 .requestMatchers("/api/auth/login").permitAll()
                 .requestMatchers("/api/sample/scan/**").permitAll()
+                // 凭证扫描验证：允许匿名访问（服务层按认证状态裁剪返回字段）
+                .requestMatchers("/api/credential/scan").permitAll()
                 .anyRequest().authenticated()
             )
             .exceptionHandling(e -> e

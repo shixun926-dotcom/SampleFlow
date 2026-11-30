@@ -49,6 +49,23 @@
         <el-form-item label="备注">
           <el-input v-model="submitForm.testRemark" type="textarea" />
         </el-form-item>
+        <el-form-item label="检测附件">
+          <el-upload
+            :http-request="customUpload"
+            :show-file-list="true"
+            :on-remove="onRemoveFile"
+            :file-list="fileList"
+            multiple
+            list-type="text"
+          >
+            <el-button size="small">
+              <el-icon><Upload /></el-icon>&nbsp;上传附件
+            </el-button>
+            <template #tip>
+              <div class="upload-tip">支持图片/文档，单个不超过 20MB，上传至阿里云 OSS</div>
+            </template>
+          </el-upload>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="submitVisible = false">取消</el-button>
@@ -62,6 +79,7 @@
 import { reactive, ref } from 'vue'
 import { request } from '@/utils/request'
 import { ElMessage } from 'element-plus'
+import type { UploadRequestOptions } from 'element-plus'
 
 const taskId = ref('')
 const results = ref<any[]>([])
@@ -75,6 +93,10 @@ const submitForm = reactive({
   testMethod: '',
   testRemark: ''
 })
+
+// 已上传的附件列表（记录 fileId，提交结果后关联）
+const fileList = ref<any[]>([])
+const uploadedIds = ref<number[]>([])
 
 async function loadResults() {
   if (!taskId.value) return
@@ -92,7 +114,36 @@ function openSubmit() {
   submitForm.testUnit = ''
   submitForm.testMethod = ''
   submitForm.testRemark = ''
+  fileList.value = []
+  uploadedIds.value = []
   submitVisible.value = true
+}
+
+// 自定义上传：调用后端 OSS 上传接口
+async function customUpload(options: UploadRequestOptions) {
+  const formData = new FormData()
+  formData.append('file', options.file)
+  formData.append('bizType', 'result_attachment')
+  try {
+    const data: any = await request({
+      url: '/file/upload',
+      method: 'post',
+      data: formData,
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    uploadedIds.value.push(data.id)
+    options.onSuccess?.(data)
+  } catch (e) {
+    options.onError?.(e as any)
+  }
+}
+
+function onRemoveFile(file: any) {
+  // 从已上传列表中移除对应记录（简化处理，不真正删除 OSS 文件）
+  const idx = fileList.value.findIndex((f) => f.uid === file.uid)
+  if (idx >= 0) {
+    uploadedIds.value.splice(idx, 1)
+  }
 }
 
 async function doSubmit() {
@@ -104,7 +155,7 @@ async function doSubmit() {
     url: '/result/submit',
     method: 'post',
     params: { taskId: submitForm.taskId },
-    data: submitForm
+    data: { ...submitForm, attachmentIds: uploadedIds.value }
   })
   ElMessage.success(`提交成功，版本 v${data.version}`)
   submitVisible.value = false
@@ -118,5 +169,10 @@ async function doSubmit() {
   display: flex;
   gap: 12px;
   margin-bottom: 16px;
+}
+.upload-tip {
+  font-size: 12px;
+  color: var(--slate-500);
+  margin-top: 4px;
 }
 </style>
