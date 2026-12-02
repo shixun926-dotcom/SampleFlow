@@ -38,6 +38,9 @@ public class FileController {
         if (file == null || file.isEmpty()) {
             throw new BusinessException("请选择要上传的文件");
         }
+        if ("result_attachment".equals(bizType) && bizId == null) {
+            throw new BusinessException("上传检测结果附件时必须指定任务 ID");
+        }
         try {
             FileStorageService.FileStorageResult result = fileStorageService.upload(file, bizType);
 

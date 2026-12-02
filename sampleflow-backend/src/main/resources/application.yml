@@ -47,8 +47,9 @@ sampleflow:
     bucket: "sample-flow"
     access-key-id: "${OSS_ACCESS_KEY_ID:}"
     access-key-secret: "${OSS_ACCESS_KEY_SECRET:}"
-    # 是否启用 OSS（未配置 AccessKey 时自动回退本地存储）
-    enabled: false
+    # 是否启用 OSS：默认 true，但未配置 AccessKey 时自动回退本地存储；
+    # 如需强制本地存储，设置环境变量 OSS_ENABLED=false
+    enabled: ${OSS_ENABLED:true}
 
 knife4j:
   enable: true

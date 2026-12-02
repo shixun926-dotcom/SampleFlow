@@ -2,6 +2,7 @@ package com.sampleflow.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.sampleflow.common.BusinessException;
+import com.sampleflow.entity.FileRecord;
 import com.sampleflow.entity.Sample;
 import com.sampleflow.entity.TestResult;
 import com.sampleflow.entity.TestReview;
@@ -9,6 +10,7 @@ import com.sampleflow.entity.TestTask;
 import com.sampleflow.enums.ReviewStatus;
 import com.sampleflow.enums.SampleStatus;
 import com.sampleflow.enums.TaskStatus;
+import com.sampleflow.mapper.FileRecordMapper;
 import com.sampleflow.mapper.SampleMapper;
 import com.sampleflow.mapper.TestResultMapper;
 import com.sampleflow.mapper.TestReviewMapper;
@@ -20,6 +22,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 检测结果与审核服务
@@ -28,12 +34,18 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ResultService {
 
+    /** 上传阶段的附件业务类型：关联到检测任务 */
+    private static final String ATTACHMENT_BIZ_TYPE = "result_attachment";
+    /** 提交后的附件业务类型：关联到检测结果版本 */
+    private static final String RESULT_BIZ_TYPE = "test_result";
+
     private final TestResultMapper resultMapper;
     private final TestReviewMapper reviewMapper;
     private final TaskService taskService;
     private final SampleService sampleService;
     private final SampleMapper sampleMapper;
     private final TestTaskMapper taskMapper;
+    private final FileRecordMapper fileRecordMapper;
     private final AuditService auditService;
 
     /**
@@ -50,6 +62,9 @@ public class ResultService {
             throw new BusinessException("当前任务状态不允许提交结果");
         }
 
+        // 附件必须是当前用户为本任务上传、且尚未绑定的记录
+        List<FileRecord> attachments = resolveAttachments(result.getAttachmentIds(), taskId);
+
         // 计算版本号：已有最大版本 + 1
         int nextVersion = resultMapper.selectList(new LambdaQueryWrapper<TestResult>()
                         .eq(TestResult::getTaskId, taskId)).stream()
@@ -63,6 +78,15 @@ public class ResultService {
         result.setCreateTime(LocalDateTime.now());
         resultMapper.insert(result);
 
+        // 将附件从「任务临时关联」改为绑定本次检测结果版本
+        for (FileRecord file : attachments) {
+            file.setBizType(RESULT_BIZ_TYPE);
+            file.setBizId(result.getId());
+            fileRecordMapper.updateById(file);
+        }
+        result.setAttachments(attachments);
+        result.setAttachmentIds(null);
+
         // 任务进入待审核
         taskService.updateStatus(taskId, TaskStatus.SUBMITTED);
         // 样品进入待审核（仅在可合法流转时推进，多任务场景下可能已处于待审核/检测中）
@@ -73,14 +97,19 @@ public class ResultService {
                 sampleService.updateStatus(sample.getId(), SampleStatus.PENDING_REVIEW);
             }
         }
-        auditService.log("RESULT_SUBMIT", "task", taskId, "提交检测结果 v" + nextVersion);
+        auditService.log("RESULT_SUBMIT", "task", taskId,
+                "提交检测结果 v" + nextVersion + "，附件 " + attachments.size() + " 个");
         return result;
     }
 
     public List<TestResult> listByTask(Long taskId) {
-        return resultMapper.selectList(new LambdaQueryWrapper<TestResult>()
+        List<TestResult> results = resultMapper.selectList(new LambdaQueryWrapper<TestResult>()
                 .eq(TestResult::getTaskId, taskId)
                 .orderByDesc(TestResult::getVersion));
+        for (TestResult result : results) {
+            result.setAttachments(listAttachments(result.getId()));
+        }
+        return results;
     }
 
     /**
@@ -147,6 +176,46 @@ public class ResultService {
             }
         }
         auditService.log("REVIEW_REJECT", "task", taskId, "审核退回：" + comment);
+    }
+
+    /**
+     * 校验并读取本次提交的附件，保持传入顺序。
+     * 仅允许绑定当前用户为本任务上传、且尚未绑定到结果的附件。
+     */
+    private List<FileRecord> resolveAttachments(List<Long> attachmentIds, Long taskId) {
+        if (attachmentIds == null || attachmentIds.isEmpty()) {
+            return List.of();
+        }
+        if (attachmentIds.stream().anyMatch(Objects::isNull)) {
+            throw new BusinessException("附件 ID 不能为空");
+        }
+        List<Long> ids = attachmentIds.stream().distinct().toList();
+        List<FileRecord> files = fileRecordMapper.selectList(new LambdaQueryWrapper<FileRecord>()
+                .in(FileRecord::getId, ids));
+        if (files.size() != ids.size()) {
+            throw new BusinessException("存在无效的附件 ID");
+        }
+        Long userId = SecurityUtil.currentUserId();
+        for (FileRecord file : files) {
+            if (!ATTACHMENT_BIZ_TYPE.equals(file.getBizType())
+                    || !taskId.equals(file.getBizId())
+                    || !userId.equals(file.getUploadUserId())) {
+                throw new BusinessException("附件与当前任务不匹配，仅可绑定本人为该任务上传的附件");
+            }
+        }
+        Map<Long, FileRecord> fileMap = files.stream()
+                .collect(Collectors.toMap(FileRecord::getId, Function.identity()));
+        return ids.stream().map(fileMap::get).toList();
+    }
+
+    /**
+     * 查询结果版本已绑定的附件
+     */
+    private List<FileRecord> listAttachments(Long resultId) {
+        return fileRecordMapper.selectList(new LambdaQueryWrapper<FileRecord>()
+                .eq(FileRecord::getBizType, RESULT_BIZ_TYPE)
+                .eq(FileRecord::getBizId, resultId)
+                .orderByAsc(FileRecord::getUploadTime));
     }
 
     /**

@@ -131,12 +131,7 @@ public class CredentialService {
         // 7. 记录成功审计
         recordLog(credential.getId(), token, scannerId, "SUCCESS", clientIp, userAgent, nonce);
 
-        Map<String, Object> data = new HashMap<>();
-        data.put("credentialNo", credential.getCredentialNo());
-        data.put("bizType", credential.getBizType());
-        data.put("bizId", credential.getBizId());
-        data.put("result", "SUCCESS");
-        return result("SUCCESS", "验证通过", data);
+        return result("SUCCESS", "验证通过", successData(credential, scannerId));
     }
 
     /**
@@ -213,6 +208,20 @@ public class CredentialService {
     }
 
     // ---------- 私有辅助 ----------
+
+    /**
+     * 扫描成功的返回字段：匿名请求仅返回对象类型；凭证编号与业务对象 ID 需登录后可见。
+     */
+    private Map<String, Object> successData(QrCredential credential, Long scannerId) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("result", "SUCCESS");
+        data.put("bizType", credential.getBizType());
+        if (scannerId != null) {
+            data.put("credentialNo", credential.getCredentialNo());
+            data.put("bizId", credential.getBizId());
+        }
+        return data;
+    }
 
     private boolean tryDeduct(QrCredential credential) {
         // 乐观锁 CAS：used_scan_count + 1，靠 @Version 的 version 字段自动 CAS

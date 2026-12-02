@@ -14,3 +14,10 @@ sampleflow:
   jwt:
     # TODO: 替换为至少 32 字节的随机密钥（可用 openssl rand -base64 48 生成）
     secret: 你的JWT密钥
+  oss:
+    endpoint: oss-cn-beijing.aliyuncs.com
+    bucket: sample-flow
+    # 推荐通过环境变量 OSS_ACCESS_KEY_ID / OSS_ACCESS_KEY_SECRET 注入，切勿提交真实值
+    access-key-id: ""
+    access-key-secret: ""
+    enabled: true

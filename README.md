@@ -157,6 +157,18 @@ spring:
 
 > 也可复制 `application-local.yml.example` 为 `application-local.yml` 填入密码，再以 `-Dspring.profiles.active=local` 启动。**切勿把真实密码提交到 Git。**
 
+#### OSS 文件上传（可选）
+
+文件上传默认走本地 `./uploads`；配置 AccessKey 后自动切换到阿里云 OSS。凭据仅通过环境变量注入，勿写入仓库：
+
+```bash
+export OSS_ACCESS_KEY_ID=<你的AccessKeyId>
+export OSS_ACCESS_KEY_SECRET=<你的AccessKeySecret>
+# 如需强制本地存储：export OSS_ENABLED=false
+```
+
+Windows CMD 用 `set OSS_ACCESS_KEY_ID=...` / `set OSS_ACCESS_KEY_SECRET=...`；PowerShell 用 `$env:OSS_ACCESS_KEY_ID="..."`。当前配置为地域节点 `oss-cn-beijing.aliyuncs.com`、存储空间 `sample-flow`，可在 `application.yml` 的 `sampleflow.oss` 下调整。未配置密钥时始终回退本地存储。
+
 ### 3. 一键启动（推荐）
 
 后端在 **8080 端口同时托管前端构建产物**，因此只需启动后端即可使用完整应用，无需单独启动前端服务。

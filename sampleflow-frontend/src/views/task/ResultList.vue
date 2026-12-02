@@ -28,6 +28,11 @@
         <el-table-column prop="testUnit" label="单位" width="100" />
         <el-table-column prop="testMethod" label="检测方法" min-width="140" />
         <el-table-column prop="testRemark" label="备注" min-width="140" />
+        <el-table-column label="附件" min-width="160" show-overflow-tooltip>
+          <template #default="{ row }">
+            {{ row.attachments && row.attachments.length ? row.attachments.map((a: any) => a.fileName).join('、') : '-' }}
+          </template>
+        </el-table-column>
         <el-table-column prop="testTime" label="检测时间" width="170" />
       </el-table>
     </div>
@@ -109,7 +114,7 @@ async function loadResults() {
 }
 
 function openSubmit() {
-  submitForm.taskId = ''
+  submitForm.taskId = taskId.value
   submitForm.testValue = ''
   submitForm.testUnit = ''
   submitForm.testMethod = ''
@@ -119,11 +124,17 @@ function openSubmit() {
   submitVisible.value = true
 }
 
-// 自定义上传：调用后端 OSS 上传接口
+// 自定义上传：调用后端 OSS 上传接口，先临时关联到任务，提交结果时再绑定到结果版本
 async function customUpload(options: UploadRequestOptions) {
+  if (!submitForm.taskId) {
+    ElMessage.warning('请先填写任务 ID 再上传附件')
+    options.onError?.(new Error('缺少任务 ID') as any)
+    return
+  }
   const formData = new FormData()
   formData.append('file', options.file)
   formData.append('bizType', 'result_attachment')
+  formData.append('bizId', submitForm.taskId)
   try {
     const data: any = await request({
       url: '/file/upload',
