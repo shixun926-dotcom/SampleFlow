@@ -71,6 +71,9 @@ public class CredentialService {
      * 生成凭证码图（二维码或条形码），返回 Base64 图片
      */
     public String codeImage(QrCredential credential) {
+        if ("BARCODE".equalsIgnoreCase(credential.getCodeType())) {
+            return qrCodeService.generateBarcodeBase64(credential.getCredentialToken());
+        }
         return qrCodeService.generateBase64(credential.getCredentialToken());
     }
 

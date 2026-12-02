@@ -55,7 +55,7 @@
         </el-table-column>
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="showQr(row)">查看码图</el-button>
+            <el-button link type="primary" @click="showCode(row)">查看码图</el-button>
             <el-button link type="primary" @click="reissue(row)">补发</el-button>
             <el-button
               v-if="row.status === 'ACTIVE'"
@@ -119,14 +119,14 @@
     </el-dialog>
 
     <!-- 码图展示弹窗 -->
-    <el-dialog v-model="qrVisible" title="凭证码图" width="360px">
-      <div class="qr-box">
-        <img v-if="qrImage" :src="qrImage" class="qr-img" />
-        <div class="qr-token">{{ currentCredential?.credentialToken }}</div>
+    <el-dialog v-model="codeVisible" title="凭证码图" width="360px">
+      <div class="code-box">
+        <img v-if="codeImage" :src="codeImage" class="code-img" />
+        <div class="code-token">{{ currentCredential?.credentialToken }}</div>
       </div>
       <template #footer>
-        <el-button @click="qrVisible = false">关闭</el-button>
-        <el-button type="primary" @click="downloadQr">下载</el-button>
+        <el-button @click="codeVisible = false">关闭</el-button>
+        <el-button type="primary" @click="downloadCode">下载</el-button>
       </template>
     </el-dialog>
   </div>
@@ -153,8 +153,8 @@ const genForm = reactive({
   remark: ''
 })
 
-const qrVisible = ref(false)
-const qrImage = ref('')
+const codeVisible = ref(false)
+const codeImage = ref('')
 const currentCredential = ref<any>(null)
 
 onMounted(load)
@@ -207,16 +207,16 @@ async function doGenerate() {
   load()
 }
 
-async function showQr(row: any) {
+async function showCode(row: any) {
   currentCredential.value = row
   const data: any = await request({ url: `/credential/${row.id}/code-image` })
-  qrImage.value = data.image
-  qrVisible.value = true
+  codeImage.value = data.image
+  codeVisible.value = true
 }
 
-function downloadQr() {
+function downloadCode() {
   const a = document.createElement('a')
-  a.href = qrImage.value
+  a.href = codeImage.value
   a.download = `${currentCredential.value?.credentialNo || 'credential'}_code.png`
   a.click()
 }
@@ -250,14 +250,14 @@ async function reissue(row: any) {
   margin-top: 16px;
   justify-content: flex-end;
 }
-.qr-box {
+.code-box {
   text-align: center;
 }
-.qr-img {
-  width: 220px;
-  height: 220px;
+.code-img {
+  max-width: 220px;
+  height: auto;
 }
-.qr-token {
+.code-token {
   margin-top: 8px;
   font-size: 12px;
   color: var(--slate-500);
