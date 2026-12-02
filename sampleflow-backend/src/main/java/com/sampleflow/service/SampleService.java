@@ -83,18 +83,6 @@ public class SampleService {
         return s;
     }
 
-    /**
-     * 通过二维码 token 查询（不暴露敏感数据，仅返回授权范围内的基本信息）
-     */
-    public Sample getByQrToken(String token) {
-        Sample s = sampleMapper.selectOne(new LambdaQueryWrapper<Sample>()
-                .eq(Sample::getQrToken, token));
-        if (s == null) {
-            throw new BusinessException(404, "二维码无效或已失效");
-        }
-        return s;
-    }
-
     public Map<String, String> qrBase64(Long id) {
         Sample s = getById(id);
         return Map.of("qrToken", s.getQrToken(), "image", qrCodeService.generateBase64(s.getQrToken()));

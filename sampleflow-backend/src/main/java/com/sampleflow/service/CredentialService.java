@@ -11,6 +11,8 @@ import com.sampleflow.mapper.QrScanLogMapper;
 import com.sampleflow.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +39,13 @@ public class CredentialService {
     private final QrScanLogMapper scanLogMapper;
     private final QrCodeService qrCodeService;
     private final AuditService auditService;
+    private final ScanRateLimiter scanRateLimiter;
+
+    @Value("${sampleflow.scan.default-expire-days:30}")
+    private int defaultExpireDays;
+
+    @Value("${sampleflow.scan.default-max-scan-count:100}")
+    private int defaultMaxScanCount;
 
     /**
      * 生成凭证
@@ -45,22 +54,34 @@ public class CredentialService {
     public QrCredential generate(String bizType, Long bizId, String codeType,
                                  LocalDateTime expireAt, Integer maxScanCount, String remark) {
         QrCredential credential = new QrCredential();
-        credential.setCredentialNo(generateNo());
-        credential.setCredentialToken(generateToken());
         credential.setBizType(bizType);
         credential.setBizId(bizId);
         credential.setCodeType(codeType == null ? "QR" : codeType);
         credential.setStatus(CredentialStatus.ACTIVE.name());
         credential.setIssuerId(SecurityUtil.currentUserId());
         credential.setIssuedAt(LocalDateTime.now());
-        credential.setExpireAt(expireAt);
-        credential.setMaxScanCount(maxScanCount);
+        credential.setExpireAt(expireAt != null ? expireAt : LocalDateTime.now().plusDays(defaultExpireDays));
+        credential.setMaxScanCount(maxScanCount != null ? maxScanCount : defaultMaxScanCount);
         credential.setUsedScanCount(0);
         credential.setRemark(remark);
         credential.setVersion(0);
         credential.setCreateTime(LocalDateTime.now());
         credential.setUpdateTime(LocalDateTime.now());
-        credentialMapper.insert(credential);
+
+        // 凭证号/token 唯一键碰撞时重新生成，最多重试 5 次
+        boolean inserted = false;
+        for (int attempt = 0; attempt < 5 && !inserted; attempt++) {
+            credential.setCredentialNo(generateNo());
+            credential.setCredentialToken(generateToken());
+            try {
+                credentialMapper.insert(credential);
+                inserted = true;
+            } catch (DuplicateKeyException e) {
+                if (attempt == 4) {
+                    throw new BusinessException("凭证生成失败，请重试");
+                }
+            }
+        }
 
         auditService.log("CREDENTIAL_GENERATE", "credential", credential.getId(),
                 "生成凭证 " + credential.getCredentialNo() + "（" + bizType + "#" + bizId + "）");
@@ -82,6 +103,10 @@ public class CredentialService {
      */
     @Transactional
     public Map<String, Object> scan(String token, String nonce, String clientIp, String userAgent) {
+        if (!scanRateLimiter.allow(clientIp == null ? "unknown" : clientIp)) {
+            return result("RATE_LIMITED", "扫码过于频繁，请稍后再试");
+        }
+
         QrCredential credential = credentialMapper.selectOne(new LambdaQueryWrapper<QrCredential>()
                 .eq(QrCredential::getCredentialToken, token));
 
@@ -115,25 +140,26 @@ public class CredentialService {
             return result("EXHAUSTED", "凭证扫描次数已用尽");
         }
 
-        // 5. 防重放校验：同一 nonce 已存在
-        Long existingNonce = scanLogMapper.selectCount(new LambdaQueryWrapper<QrScanLog>()
-                .eq(QrScanLog::getNonce, nonce));
-        if (existingNonce != null && existingNonce > 0) {
-            recordLog(credential.getId(), token, null, "DENIED", clientIp, userAgent, nonce);
+        // 5. nonce 原子占位：唯一键冲突即拒绝，避免「先查再插」竞态
+        Long scannerId = tryGetCurrentUserId();
+        QrScanLog reserved = reserveLog(credential.getId(), token, scannerId, clientIp, userAgent, nonce);
+        if (reserved == null) {
             return result("DENIED", "重复的扫描请求");
         }
 
-        // 6. 扣减次数（乐观锁，冲突时重试一次）
-        Long scannerId = tryGetCurrentUserId();
-        boolean deducted = tryDeduct(credential);
-        if (!deducted) {
-            recordLog(credential.getId(), token, scannerId, "DENIED", clientIp, userAgent, nonce);
+        // 6. 匿名只读预览，不扣减扫描次数
+        if (scannerId == null) {
+            finishLog(reserved, "SUCCESS");
+            return result("SUCCESS", "验证通过", successData(credential, null));
+        }
+
+        // 7. 登录用户扣减次数（乐观锁）
+        if (!tryDeduct(credential)) {
+            finishLog(reserved, "DENIED");
             return result("DENIED", "操作过于频繁，请重试");
         }
 
-        // 7. 记录成功审计
-        recordLog(credential.getId(), token, scannerId, "SUCCESS", clientIp, userAgent, nonce);
-
+        finishLog(reserved, "SUCCESS");
         return result("SUCCESS", "验证通过", successData(credential, scannerId));
     }
 
@@ -232,6 +258,43 @@ public class CredentialService {
         credential.setUpdateTime(LocalDateTime.now());
         int rows = credentialMapper.updateById(credential);
         return rows > 0;
+    }
+
+    /**
+     * 原子占位审计：利用 nonce 唯一约束防止并发重放；冲突或落库失败返回 null。
+     */
+    private QrScanLog reserveLog(Long credentialId, String token, Long scannerId,
+                                 String clientIp, String userAgent, String nonce) {
+        try {
+            QrScanLog logEntry = new QrScanLog();
+            logEntry.setCredentialId(credentialId);
+            logEntry.setCredentialToken(token);
+            logEntry.setScannerId(scannerId);
+            logEntry.setScanTime(LocalDateTime.now());
+            logEntry.setScanResult("PENDING");
+            logEntry.setClientIp(clientIp);
+            logEntry.setUserAgent(userAgent);
+            logEntry.setNonce(nonce);
+            scanLogMapper.insert(logEntry);
+            return logEntry;
+        } catch (DuplicateKeyException e) {
+            return null;
+        } catch (Exception e) {
+            log.warn("扫描审计占位失败：{}", e.getMessage());
+            return null;
+        }
+    }
+
+    private void finishLog(QrScanLog logEntry, String result) {
+        if (logEntry == null || logEntry.getId() == null) {
+            return;
+        }
+        try {
+            logEntry.setScanResult(result);
+            scanLogMapper.updateById(logEntry);
+        } catch (Exception e) {
+            log.warn("扫描审计结果更新失败：{}", e.getMessage());
+        }
     }
 
     private void recordLog(Long credentialId, String token, Long scannerId,

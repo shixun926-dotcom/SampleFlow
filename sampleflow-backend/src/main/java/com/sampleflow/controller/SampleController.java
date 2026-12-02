@@ -4,12 +4,15 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sampleflow.common.ApiResult;
 import com.sampleflow.entity.Sample;
 import com.sampleflow.enums.SampleStatus;
+import com.sampleflow.service.CredentialService;
 import com.sampleflow.service.SampleService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 样品管理接口
@@ -20,6 +23,7 @@ import java.util.Map;
 public class SampleController {
 
     private final SampleService sampleService;
+    private final CredentialService credentialService;
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','SAMPLE_ADMIN')")
@@ -62,16 +66,16 @@ public class SampleController {
     }
 
     /**
-     * 扫码查询（无需登录，但仅返回基本信息；敏感信息需登录后按权限获取）
+     * 旧扫码接口（仅向后兼容，不再绕过凭证校验）
+     *
+     * @deprecated 请使用 /api/credential/scan
      */
+    @Deprecated
     @GetMapping("/scan/{token}")
-    public ApiResult<Map<String, Object>> scan(@PathVariable String token) {
-        Sample s = sampleService.getByQrToken(token);
-        return ApiResult.ok(Map.of(
-                "id", s.getId(),
-                "sampleCode", s.getSampleCode(),
-                "sampleName", s.getSampleName(),
-                "currentStatus", s.getCurrentStatus()
-        ));
+    @PreAuthorize("isAuthenticated()")
+    public ApiResult<Map<String, Object>> scan(@PathVariable String token, HttpServletRequest request) {
+        String nonce = "legacy-" + UUID.randomUUID().toString().replace("-", "");
+        return ApiResult.ok(credentialService.scan(
+                token, nonce, request.getRemoteAddr(), request.getHeader("User-Agent")));
     }
 }

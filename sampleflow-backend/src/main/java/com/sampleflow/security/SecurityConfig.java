@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sampleflow.common.ApiResult;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -22,6 +23,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -34,6 +36,9 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final ObjectMapper objectMapper;
+
+    @Value("${sampleflow.cors.allowed-origins:http://localhost:8080,http://localhost:5173}")
+    private String allowedOrigins;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -59,9 +64,9 @@ public class SecurityConfig {
                 .requestMatchers("/doc.html", "/webjars/**", "/v3/api-docs/**",
                         "/swagger-ui/**", "/swagger-resources/**").permitAll()
                 .requestMatchers("/api/auth/login").permitAll()
-                .requestMatchers("/api/sample/scan/**").permitAll()
-                // 凭证扫描验证：允许匿名访问（服务层按认证状态裁剪返回字段）
+                // 凭证扫描验证：允许匿名只读预览（服务层按认证状态裁剪返回字段）
                 .requestMatchers("/api/credential/scan").permitAll()
+                // 旧扫码接口不再匿名放行，统一走认证后的凭证校验
                 .anyRequest().authenticated()
             )
             .exceptionHandling(e -> e
@@ -82,7 +87,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of("*"));
+        config.setAllowedOrigins(Arrays.asList(allowedOrigins.split(",")));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

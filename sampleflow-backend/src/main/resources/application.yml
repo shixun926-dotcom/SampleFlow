@@ -37,8 +37,17 @@ sampleflow:
     # 令牌有效期（毫秒），默认 24 小时
     expiration: 86400000
   qr:
-    # 二维码访问入口前缀，域名待确认（TBC-08）
+    # 二维码访问入口前缀，生产环境必须改为公网 HTTPS 域名
     base-url: "http://localhost:5173/#/sample/scan/"
+  scan:
+    # 新生成凭证的默认有效期与最大扫描次数（显式传参时以参数为准）
+    default-expire-days: 30
+    default-max-scan-count: 100
+    # 单实例按 IP 限流，0 表示关闭；多实例需改为 Redis/网关限流
+    rate-limit-per-minute: 60
+  cors:
+    # 允许的前端来源，逗号分隔；生产环境配置为正式域名
+    allowed-origins: "http://localhost:8080,http://localhost:5173"
   file:
     upload-dir: "./uploads"
   oss:
