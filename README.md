@@ -61,11 +61,11 @@ SampleFlow/
 
 ### 1. 初始化数据库（需要创建的数据库）
 
-系统共使用 **1 个 MySQL 数据库**（`sampleflow`），内含 **17 张表**。无需手动逐条建表——仓库已提供一份完整脚本，执行即可完成建库 + 建表 + 初始化数据（5 个角色、5 个演示账号、4 个检测项目、4 个样品分类、4 个存放位置）。
+系统共使用 **1 个 MySQL 数据库**（`sampleflow`），内含 **20 张表**。无需手动逐条建表——仓库已提供一份完整脚本，执行即可完成建库 + 建表 + 初始化数据（5 个角色、5 个演示账号、4 个检测项目、4 个样品分类、4 个存放位置）。
 
 | 数据库 | 用途 | 说明 |
 |---|---|---|
-| `sampleflow` | 业务数据库 | 17 张表：系统管理域 4 张 + 样品业务域 5 张 + 检测业务域 6 张 + 通用域 2 张 |
+| `sampleflow` | 业务数据库 | 20 张表：系统管理域 5 张 + 样品业务域 5 张 + 检测业务域 6 张 + 通用域 4 张（含凭证、扫码日志） |
 
 #### 方式 A：命令行执行（推荐）
 
@@ -74,7 +74,7 @@ SampleFlow/
 mysql -uroot -p --default-character-set=utf8mb4 < sampleflow-backend/src/main/resources/db/schema.sql
 ```
 
-> 输入你的 MySQL root 密码后回车，脚本会自动 `CREATE DATABASE sampleflow` 并建立全部 17 张表。
+> 输入你的 MySQL root 密码后回车，脚本会自动 `CREATE DATABASE sampleflow` 并建立全部 20 张表。
 
 #### 方式 B：在 DataGrip 中执行
 
@@ -91,14 +91,15 @@ mysql -uroot -p --default-character-set=utf8mb4 < sampleflow-backend/src/main/re
 CREATE DATABASE IF NOT EXISTS sampleflow DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE sampleflow;
 
--- ② 建表（共 17 张，此处仅示例 3 张，完整内容见 schema.sql）
+-- ② 建表（共 20 张，此处仅示例 3 张，完整内容见 schema.sql）
 --    sys_department 部门表
 --    sys_role       角色表
 --    sys_user       用户表（密码为 BCrypt 加密）
 --    sys_user_role  用户角色关联表
+--    sys_wx_binding 微信小程序绑定表
 --    sample_category / sample_location / sample / sample_transfer / sample_storage
 --    test_item / test_task / test_result / test_review / test_report / test_report_item
---    file_record / operation_log
+--    qr_credential / qr_scan_log / file_record / operation_log
 CREATE TABLE sys_role (
     id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
     role_code   VARCHAR(32)  NOT NULL COMMENT '角色编码',
@@ -132,7 +133,7 @@ INSERT INTO sys_user (username, password, real_name, department_id, status) VALU
 #### 校验
 
 ```sql
-SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='sampleflow';  -- 应返回 17
+SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='sampleflow';  -- 应返回 20
 SELECT username, real_name FROM sampleflow.sys_user;   -- 应看到 5 个账号
 ```
 
@@ -214,6 +215,65 @@ npm run build                       # 或 npm run dev 热更新
 ```
 
 `npm run build` 生成 `dist` 产物供后端托管；`npm run dev` 启动 5173 开发服务器，已配置 `/api` 代理到 8080。**日常使用无需此步骤**，直接访问 8080 即可。
+
+## 微信小程序（移动端扫码）
+
+小程序工程位于 `sampleflow-miniprogram/`，承载移动端扫码核验场景（Web 端已移除摄像头扫码）。
+
+### 1. 后端需注入 AppSecret
+
+AppSecret 属于密钥，**只能通过环境变量注入**，不写入仓库：
+
+```bash
+# Windows CMD
+set WX_APP_SECRET=你的AppSecret
+# PowerShell
+$env:WX_APP_SECRET="你的AppSecret"
+# Linux/macOS
+export WX_APP_SECRET=你的AppSecret
+```
+
+AppID 已在 `application.yml` 中配置（AppID 不是密钥）。启动后访问 `http://localhost:8080/api/mini/ping`，三项均为 `true` 即配置正确。
+
+### 2. 导入小程序
+
+1. 微信开发者工具 → 导入项目 → 目录选 `sampleflow-miniprogram`（AppID 已写入 `project.config.json`）；
+2. 「详情 → 本地设置」勾选**不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书**；
+3. 确认后端已启动，编译后在模拟器中操作：微信一键登录 → 输入系统账号（如 `sample` / `sampleflow123`）完成绑定 → 扫码或手动输入 token 核验。
+
+### 3. 真机调试
+
+手机访问不到 `localhost`。把 `sampleflow-miniprogram/utils/config.js` 的 `BASE_URL` 改为电脑局域网地址（如 `http://192.168.1.10:8080`），并确保手机与电脑同一网段、防火墙放行 8080。生产环境必须改为已备案的 HTTPS 域名。
+
+### 4. 数据库
+
+小程序相关表为 `sys_wx_binding`（绑定关系）。新建库直接用 `schema.sql`；已有库执行增量脚本：
+
+```bash
+mysql -uroot -p --default-character-set=utf8mb4 < docs/database/migration_01_wx_binding.sql
+mysql -uroot -p --default-character-set=utf8mb4 < docs/database/migration_02_scan_log_nullable.sql
+```
+
+`migration_02` 把 `qr_scan_log.credential_id` 改为可空，使「凭证无效」的扫码也能留痕（否则无效扫码不产生任何审计记录）。
+
+### 5. 两套码的区别（「凭证无效」多半是这个原因）
+
+系统里有两种外观相同、用途不同的码：
+
+| 码 | 生成入口 | 内容 | 能否用于扫码核验 |
+|---|---|---|---|
+| 样品身份码 | 样品列表 → 行尾「二维码」 | `sample.qr_token` | ❌ 仅标识样品身份 |
+| 凭证码 | 凭证管理 →「生成凭证」→ 码图 | `qr_credential.credential_token` | ✅ 唯一有效 |
+
+小程序扫码接口只认凭证码。误扫样品码时后端返回 `SAMPLE_CODE` 并提示对应样品编号，不会再笼统报「凭证无效」。
+
+### 6. 演示数据
+
+`docs/database/demo_data_20_samples.sql` 可插入 20 条样品（覆盖食品与水质，含各状态分布）；`docs/database/demo_data_20_credentials.md` 是对应的样品与凭证对照表，含可直接粘贴到「手动输入 token」的凭证 token。
+
+### 7. 二维码链接前缀
+
+后端生成二维码时使用的访问前缀由 `sampleflow.qr.base-url` 控制，默认 `http://localhost:5173/#/sample/scan/`。**前端端口或部署域名变化时必须同步修改**，否则 Web 端点开二维码会跳到错误地址（小程序只取链接末段作为 token，不受影响）。
 
 ## 演示账号（密码均为 `sampleflow123`）
 
