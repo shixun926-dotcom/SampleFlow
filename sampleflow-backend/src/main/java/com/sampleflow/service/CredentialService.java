@@ -5,9 +5,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.sampleflow.common.BusinessException;
 import com.sampleflow.entity.QrCredential;
 import com.sampleflow.entity.QrScanLog;
+import com.sampleflow.entity.Sample;
 import com.sampleflow.enums.CredentialStatus;
 import com.sampleflow.mapper.QrCredentialMapper;
 import com.sampleflow.mapper.QrScanLogMapper;
+import com.sampleflow.mapper.SampleMapper;
 import com.sampleflow.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +39,7 @@ public class CredentialService {
 
     private final QrCredentialMapper credentialMapper;
     private final QrScanLogMapper scanLogMapper;
+    private final SampleMapper sampleMapper;
     private final QrCodeService qrCodeService;
     private final AuditService auditService;
     private final ScanRateLimiter scanRateLimiter;
@@ -110,9 +113,15 @@ public class CredentialService {
         QrCredential credential = credentialMapper.selectOne(new LambdaQueryWrapper<QrCredential>()
                 .eq(QrCredential::getCredentialToken, token));
 
-        // 1. 凭证不存在
+        // 1. 凭证不存在：可能是误扫了样品身份码，回查一次并给出可操作提示
         if (credential == null) {
             recordLog(null, token, null, "INVALID", clientIp, userAgent, nonce);
+            Sample sample = sampleMapper.selectOne(new LambdaQueryWrapper<Sample>()
+                    .eq(Sample::getQrToken, token));
+            if (sample != null) {
+                return result("SAMPLE_CODE", "这是样品身份码（" + sample.getSampleCode()
+                        + "），请使用「凭证管理」生成并下发的凭证码核验");
+            }
             return result("INVALID", "凭证无效");
         }
 

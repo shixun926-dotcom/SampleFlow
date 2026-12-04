@@ -1,0 +1,41 @@
+.profile-name {
+  font-size: 40rpx;
+  font-weight: 500;
+  color: #1f2933;
+}
+
+.profile-user {
+  margin-top: 6rpx;
+  font-size: 24rpx;
+  color: #9aa5b1;
+}
+
+.role-chip {
+  display: inline-block;
+  padding: 2rpx 14rpx;
+  margin-left: 10rpx;
+  border-radius: 6rpx;
+  background: #f0f2f5;
+  color: #616e7c;
+  font-size: 22rpx;
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10rpx 0;
+}
+
+.kv-key {
+  font-size: 26rpx;
+  color: #9aa5b1;
+  flex-shrink: 0;
+  margin-right: 24rpx;
+}
+
+.kv-val {
+  font-size: 26rpx;
+  color: #1f2933;
+  text-align: right;
+}

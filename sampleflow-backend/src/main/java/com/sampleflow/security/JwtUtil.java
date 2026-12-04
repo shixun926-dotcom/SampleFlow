@@ -47,4 +47,44 @@ public class JwtUtil {
     public Long getUserId(String token) {
         return Long.valueOf(parse(token).getSubject());
     }
+
+    /**
+     * 生成小程序账号绑定票据。
+     *
+     * <p>openid 已通过 code2Session 验证，但尚未绑定系统账号，此时不能直接下发业务令牌，
+     * 否则任何拿到 openid 的客户端都能绕过账号密码登录。票据只用于「绑定」这一步，
+     * 有效期短（默认 5 分钟），且带 typ 声明防止与业务令牌混用。</p>
+     *
+     * @param openid    微信用户标识
+     * @param ttlMillis 有效期（毫秒）
+     */
+    public String generateBindTicket(String openid, long ttlMillis) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(openid)
+                .claim("typ", "wx_bind")
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + ttlMillis))
+                .signWith(key())
+                .compact();
+    }
+
+    /**
+     * 解析绑定票据并取出 openid。
+     *
+     * @throws com.sampleflow.common.BusinessException 票据过期、签名无效或类型不符
+     */
+    public String parseBindTicket(String ticket) {
+        try {
+            Claims claims = parse(ticket);
+            if (!"wx_bind".equals(claims.get("typ", String.class))) {
+                throw new com.sampleflow.common.BusinessException(400, "绑定票据无效");
+            }
+            return claims.getSubject();
+        } catch (com.sampleflow.common.BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new com.sampleflow.common.BusinessException(400, "绑定票据已失效，请重新登录");
+        }
+    }
 }

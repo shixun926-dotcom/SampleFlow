@@ -50,6 +50,17 @@ sampleflow:
     allowed-origins: "http://localhost:8080,http://localhost:5173"
   file:
     upload-dir: "./uploads"
+  wx:
+    # 微信小程序 AppID：AppID 不是密钥，可明文配置
+    appid: "${WX_APP_ID:wx48ab14859897d1c1}"
+    # 微信小程序 AppSecret：属于密钥，只能通过环境变量注入，严禁写入仓库（本仓库公开）
+    secret: "${WX_APP_SECRET:}"
+    # 关闭后 /api/mini/login 直接返回 503
+    enabled: ${WX_ENABLED:true}
+    # 调用微信接口的超时时间（毫秒）
+    timeout-ms: 5000
+    # 绑定票据有效期（毫秒），默认 5 分钟
+    bind-ticket-ttl-ms: 300000
   oss:
     # 阿里云 OSS 配置（AccessKey 通过环境变量注入，勿提交真实值）
     endpoint: "oss-cn-beijing.aliyuncs.com"

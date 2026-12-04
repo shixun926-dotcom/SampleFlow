@@ -22,9 +22,23 @@
         <el-table-column prop="sampleId" label="样品 ID" width="100" />
         <el-table-column prop="generatedTime" label="生成时间" width="180" />
         <el-table-column prop="status" label="状态" width="120" />
-        <el-table-column label="操作" width="140" fixed="right">
+        <el-table-column label="报告文件" width="110">
+          <template #default="{ row }">
+            <el-tag v-if="row.reportPath" type="success" size="small">已生成</el-tag>
+            <el-tag v-else type="info" size="small">未生成</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="viewDetail(row)">查看</el-button>
+            <el-button
+              link
+              type="primary"
+              :disabled="!row.reportPath"
+              @click="doDownload(row)"
+            >
+              下载
+            </el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -62,7 +76,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { request } from '@/utils/request'
+import { request, download } from '@/utils/request'
 import { ElMessage } from 'element-plus'
 
 const list = ref<any[]>([])
@@ -116,6 +130,19 @@ async function doGenerate() {
 
 function viewDetail(row: any) {
   ElMessage.info(`报告 ${row.reportNo}（可扩展为报告详情 / PDF 预览）`)
+}
+
+async function doDownload(row: any) {
+  if (!row.reportPath) {
+    ElMessage.warning('该报告尚未生成文件')
+    return
+  }
+  try {
+    await download({ url: `/report/${row.id}/download` }, `${row.reportNo}.pdf`)
+    ElMessage.success('报告下载已开始')
+  } catch (e: any) {
+    ElMessage.error(e?.message || '报告下载失败')
+  }
 }
 </script>
 

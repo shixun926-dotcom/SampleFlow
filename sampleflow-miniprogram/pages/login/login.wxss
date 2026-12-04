@@ -1,0 +1,44 @@
+.brand {
+  padding: 48rpx 8rpx 32rpx;
+}
+
+.brand-mark {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 20rpx;
+  background: #1f2933;
+  color: #ffffff;
+  font-size: 34rpx;
+  font-weight: 500;
+  text-align: center;
+  line-height: 88rpx;
+  letter-spacing: 2rpx;
+}
+
+.brand-name {
+  margin-top: 24rpx;
+  font-size: 44rpx;
+  font-weight: 500;
+  color: #1f2933;
+  letter-spacing: 1rpx;
+}
+
+.brand-sub {
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: #9aa5b1;
+}
+
+.error-text {
+  margin-top: 16rpx;
+  font-size: 24rpx;
+  color: #b42318;
+  line-height: 1.5;
+}
+
+.footer-note {
+  margin-top: 32rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #9aa5b1;
+}

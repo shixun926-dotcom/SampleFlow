@@ -1,0 +1,181 @@
+.identity {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8rpx 8rpx 24rpx;
+}
+
+/* 关键：左侧占用剩余空间并允许收缩，否则会把右侧「我的」挤成竖排 */
+.identity-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.identity-name {
+  font-size: 34rpx;
+  font-weight: 500;
+  color: #1f2933;
+}
+
+.identity-roles {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10rpx;
+}
+
+.role-chip {
+  padding: 2rpx 14rpx;
+  margin: 0 10rpx 8rpx 0;
+  border-radius: 6rpx;
+  background: #f0f2f5;
+  color: #616e7c;
+  font-size: 22rpx;
+}
+
+/* 不参与压缩、不允许换行，保证「我的」始终横排单行 */
+.identity-action {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 26rpx;
+  color: #616e7c;
+  padding: 8rpx 0 8rpx 24rpx;
+}
+
+.scan-card {
+  background: #1f2933;
+  border-color: #1f2933;
+}
+
+.scan-card .card-title {
+  color: #ffffff;
+}
+
+.scan-card .card-desc {
+  color: #9aa5b1;
+}
+
+.scan-btn {
+  margin-top: 32rpx;
+  background: #ffffff;
+  border-radius: 12rpx;
+  height: 120rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scan-btn.is-disabled {
+  background: #cbd2d9;
+}
+
+.scan-btn-icon {
+  position: relative;
+  box-sizing: border-box;
+  width: 44rpx;
+  height: 44rpx;
+  border: 4rpx solid #1f2933;
+  border-radius: 10rpx;
+  margin-right: 20rpx;
+}
+
+/* 框内一条扫描线，避免空方框看起来像图标没加载出来 */
+.scan-btn-icon::after {
+  content: '';
+  position: absolute;
+  left: 8rpx;
+  right: 8rpx;
+  top: 50%;
+  height: 4rpx;
+  background: #1f2933;
+  transform: translateY(-50%);
+}
+
+.scan-btn-text {
+  font-size: 34rpx;
+  font-weight: 500;
+  color: #1f2933;
+  letter-spacing: 2rpx;
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+}
+
+.result-status {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.result-title {
+  font-size: 32rpx;
+  font-weight: 500;
+  color: #1f2933;
+}
+
+.result-message {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  color: #616e7c;
+}
+
+.kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10rpx 0;
+}
+
+.kv-key {
+  font-size: 26rpx;
+  color: #9aa5b1;
+  flex-shrink: 0;
+  margin-right: 24rpx;
+}
+
+.kv-val {
+  font-size: 26rpx;
+  color: #1f2933;
+  text-align: right;
+  word-break: break-all;
+}
+
+.warn-text {
+  margin-top: 16rpx;
+  font-size: 24rpx;
+  color: #b7791f;
+}
+
+.clear-btn {
+  font-size: 24rpx;
+  color: #9aa5b1;
+  padding: 4rpx 0 4rpx 24rpx;
+}
+
+.history-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #f0f2f5;
+}
+
+.history-item:last-child {
+  border-bottom: none;
+}
+
+.history-main {
+  flex: 1;
+  margin-left: 4rpx;
+}
+
+.history-title {
+  font-size: 26rpx;
+  color: #1f2933;
+}
+
+.history-sub {
+  font-size: 22rpx;
+  color: #9aa5b1;
+  margin-top: 4rpx;
+}

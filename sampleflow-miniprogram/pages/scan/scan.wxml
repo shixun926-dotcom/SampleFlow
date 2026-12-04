@@ -1,0 +1,96 @@
+<view class="container">
+
+  <view class="identity" bindtap="onGoMine">
+    <view class="identity-left">
+      <view class="identity-name">{{user.realName || user.username || '未登录'}}</view>
+      <view class="identity-roles">
+        <text wx:for="{{user.roleLabels}}" wx:key="*this" class="role-chip">{{item}}</text>
+      </view>
+    </view>
+    <view class="identity-action">我的</view>
+  </view>
+
+  <view class="card scan-card">
+    <view class="card-title">扫码核验</view>
+    <view class="card-desc">对准样品二维码或条形码，核验凭证有效性并查看样品信息。</view>
+    <view class="scan-btn {{loading ? 'is-disabled' : ''}}" bindtap="onScan">
+      <view class="scan-btn-icon"></view>
+      <view class="scan-btn-text">{{loading ? '核验中…' : '扫一扫'}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="label">手动输入凭证 token（码面损坏时使用）</view>
+    <view class="input-wrap">
+      <input value="{{manualToken}}" placeholder="粘贴或输入 token" bindinput="onTokenInput" />
+    </view>
+    <view class="gap-top btn-ghost" bindtap="onManualVerify">核验</view>
+  </view>
+
+  <block wx:if="{{result}}">
+    <view class="card result-card">
+      <view class="result-head">
+        <view class="result-status">
+          <text class="dot {{result.ok ? 'dot-success' : 'dot-danger'}}"></text>
+          <text class="result-title">{{result.ok ? '验证通过' : '验证未通过'}}</text>
+        </view>
+        <text class="badge">{{result.bizLabel}}</text>
+      </view>
+      <view class="result-message">{{result.message}}</view>
+
+      <block wx:if="{{result.credentialNo}}">
+        <view class="divider"></view>
+        <view class="kv">
+          <text class="kv-key">凭证编号</text>
+          <text class="kv-val">{{result.credentialNo}}</text>
+        </view>
+      </block>
+
+      <block wx:if="{{result.sample}}">
+        <view class="divider"></view>
+        <view class="kv">
+          <text class="kv-key">样品编号</text>
+          <text class="kv-val">{{result.sample.sampleCode}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-key">样品名称</text>
+          <text class="kv-val">{{result.sample.sampleName}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-key">当前状态</text>
+          <text class="kv-val">{{result.sample.statusLabel}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-key">送检单位</text>
+          <text class="kv-val">{{result.sample.sourceUnit}}</text>
+        </view>
+        <view class="kv">
+          <text class="kv-key">收样时间</text>
+          <text class="kv-val">{{result.sample.receivedTime}}</text>
+        </view>
+        <view wx:if="{{result.sample.description}}" class="kv">
+          <text class="kv-key">样品描述</text>
+          <text class="kv-val">{{result.sample.description}}</text>
+        </view>
+      </block>
+
+      <view wx:if="{{result.extraError}}" class="warn-text">样品详情加载失败：{{result.extraError}}</view>
+    </view>
+  </block>
+
+  <view class="card">
+    <view class="row">
+      <view class="card-title">最近核验</view>
+      <view wx:if="{{history.length}}" class="clear-btn" bindtap="onClearHistory">清空</view>
+    </view>
+    <view wx:if="{{!history.length}}" class="muted gap-top">暂无记录</view>
+    <view wx:for="{{history}}" wx:key="index" class="history-item">
+      <text class="dot {{item.ok ? 'dot-success' : 'dot-danger'}}"></text>
+      <view class="history-main">
+        <view class="history-title">{{item.title}}</view>
+        <view class="history-sub">{{item.timeText}} · {{item.message}}</view>
+      </view>
+    </view>
+  </view>
+
+</view>

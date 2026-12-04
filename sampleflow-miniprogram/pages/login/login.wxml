@@ -1,0 +1,55 @@
+<view class="container">
+
+  <view class="brand">
+    <view class="brand-mark">SF</view>
+    <view class="brand-name">SampleFlow</view>
+    <view class="brand-sub">检测样品全生命周期追踪</view>
+  </view>
+
+  <block wx:if="{{step === 'wx'}}">
+    <view class="card">
+      <view class="card-title">微信登录</view>
+      <view class="card-desc">首次使用需绑定系统账号，绑定后下次自动登录。</view>
+      <view class="gap-top btn-primary {{loading ? 'is-disabled' : ''}}" bindtap="onWxLogin">
+        {{loading ? '登录中…' : '微信一键登录'}}
+      </view>
+      <view wx:if="{{errorText}}" class="error-text">{{errorText}}</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">测试提示</view>
+      <view class="card-desc">后端需已启动并配置 WX_APP_SECRET 环境变量。可用演示账号 admin / sampleflow123 完成绑定验证。</view>
+    </view>
+  </block>
+
+  <block wx:if="{{step === 'bind'}}">
+    <view class="card">
+      <view class="card-title">绑定系统账号</view>
+      <view class="card-desc">微信身份已确认，请输入系统账号完成一次性绑定。</view>
+
+      <view class="gap-top">
+        <view class="label">系统账号</view>
+        <view class="input-wrap">
+          <input value="{{username}}" placeholder="请输入用户名" bindinput="onUsernameInput" />
+        </view>
+      </view>
+
+      <view class="gap-top">
+        <view class="label">密码</view>
+        <view class="input-wrap">
+          <input value="{{password}}" password="{{true}}" placeholder="请输入密码" bindinput="onPasswordInput" />
+        </view>
+      </view>
+
+      <view wx:if="{{errorText}}" class="error-text">{{errorText}}</view>
+
+      <view class="gap-top btn-primary {{loading ? 'is-disabled' : ''}}" bindtap="onBind">
+        {{loading ? '绑定中…' : '绑定并登录'}}
+      </view>
+      <view class="gap-top btn-ghost" bindtap="onBackToWx">返回上一步</view>
+    </view>
+  </block>
+
+  <view class="footer-note">当前服务端：{{baseUrl}}</view>
+  <view class="footer-note">地址配置见 utils/config.js</view>
+</view>

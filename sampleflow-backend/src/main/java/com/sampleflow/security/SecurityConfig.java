@@ -64,6 +64,8 @@ public class SecurityConfig {
                 .requestMatchers("/doc.html", "/webjars/**", "/v3/api-docs/**",
                         "/swagger-ui/**", "/swagger-resources/**").permitAll()
                 .requestMatchers("/api/auth/login").permitAll()
+                // 小程序登录/绑定：登录前必然没有业务令牌，只能匿名访问
+                .requestMatchers("/api/mini/login", "/api/mini/bind", "/api/mini/ping").permitAll()
                 // 凭证扫描验证：允许匿名只读预览（服务层按认证状态裁剪返回字段）
                 .requestMatchers("/api/credential/scan").permitAll()
                 // 旧扫码接口不再匿名放行，统一走认证后的凭证校验

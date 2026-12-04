@@ -1,0 +1,36 @@
+<view class="container">
+
+  <view wx:if="{{loading}}" class="muted">加载中…</view>
+
+  <block wx:if="{{!loading && profile}}">
+    <view class="card">
+      <view class="profile-name">{{profile.realName || profile.username}}</view>
+      <view class="profile-user">账号 {{profile.username}}</view>
+
+      <view class="divider"></view>
+
+      <view class="kv">
+        <text class="kv-key">角色</text>
+        <text class="kv-val">
+          <text wx:for="{{profile.roleLabels}}" wx:key="*this" class="role-chip">{{item}}</text>
+        </text>
+      </view>
+      <view class="kv">
+        <text class="kv-key">微信绑定</text>
+        <text class="kv-val">{{profile.wxBound ? '已绑定' : '未绑定'}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">账号操作</view>
+      <view class="card-desc">解绑后本机将退出登录，重新登录需再次输入账号密码。</view>
+      <view class="gap-top btn-danger" bindtap="onUnbind">解除微信绑定</view>
+      <view class="gap-top btn-ghost" bindtap="onLogout">退出登录</view>
+    </view>
+  </block>
+
+  <view wx:if="{{!loading && errorText}}" class="card">
+    <view class="card-desc">{{errorText}}</view>
+  </view>
+
+</view>

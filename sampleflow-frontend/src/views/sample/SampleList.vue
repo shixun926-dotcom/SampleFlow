@@ -71,12 +71,13 @@
       />
     </div>
 
-    <!-- 二维码弹窗 -->
-    <el-dialog v-model="qrVisible" title="样品二维码" width="360px">
+    <!-- 二维码弹窗：此处为样品身份码，不参与扫码核验 -->
+    <el-dialog v-model="qrVisible" title="样品身份码（不用于扫码核验）" width="360px">
       <div class="qr-box">
         <img v-if="qrImage" :src="qrImage" class="qr-img" />
         <div class="qr-code">{{ qrToken }}</div>
       </div>
+      <div class="qr-tip">该码仅用于标识样品身份。扫码核验请使用「凭证管理」中生成的凭证码。</div>
       <template #footer>
         <el-button @click="qrVisible = false">关闭</el-button>
         <el-button type="primary" @click="downloadQr">下载</el-button>
@@ -265,5 +266,16 @@ async function doStore() {
   font-size: 12px;
   color: var(--slate-500);
   word-break: break-all;
+}
+.qr-tip {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--slate-50, #f8fafc);
+  border: 1px solid var(--slate-200, #e2e8f0);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--slate-500);
+  text-align: left;
 }
 </style>

@@ -22,6 +22,8 @@ Thumbs.db
 # 后端构建产物
 sampleflow-backend/target/
 sampleflow-backend/uploads/
+# 从仓库根目录启动 jar 时（application.yml 用相对路径 ./uploads）上传文件会落在这里
+/uploads/
 
 # 环境配置（含本地密码，勿提交）
 .env
@@ -37,3 +39,6 @@ output/
 sampleflow-frontend/vite.config.d.ts
 sampleflow-frontend/vite.config.js
 *.tsbuildinfo
+
+# 小程序开发者工具本地私有配置（含本机路径与调试信息）
+sampleflow-miniprogram/project.private.config.json

@@ -420,9 +420,29 @@ INSERT INTO sample_location (location_code, location_name) VALUES
 ('LOC_C01', 'C区-化学试剂柜');
 
 -- ================================================================
+-- 7. 微信小程序绑定（sys_wx_binding）
+-- ================================================================
+-- 一个 openid 只允许一条有效绑定；解绑用 status=0 逻辑失效，保留审计痕迹
+DROP TABLE IF EXISTS sys_wx_binding;
+CREATE TABLE sys_wx_binding (
+    id             BIGINT      NOT NULL AUTO_INCREMENT COMMENT '主键',
+    openid         VARCHAR(64) NOT NULL COMMENT '小程序 openid',
+    unionid        VARCHAR(64) NULL COMMENT '开放平台 unionid',
+    user_id        BIGINT      NOT NULL COMMENT '绑定的系统用户 ID',
+    bind_time      DATETIME    NULL COMMENT '绑定时间',
+    last_login_time DATETIME   NULL COMMENT '最近登录时间',
+    status         TINYINT     NOT NULL DEFAULT 1 COMMENT '1=有效 0=已解绑',
+    create_time    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time    DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_openid (openid),
+    KEY idx_user_id (user_id)
+) ENGINE=InnoDB COMMENT='微信小程序账号绑定';
+
+-- ================================================================
 -- 完成
 -- ================================================================
 -- 执行完成后可执行以下校验语句确认：
---   SELECT COUNT(*) AS 表数量 FROM information_schema.tables WHERE table_schema='sampleflow';  -- 应为 17
+--   SELECT COUNT(*) AS 表数量 FROM information_schema.tables WHERE table_schema='sampleflow';  -- 应为 20
 --   SELECT username, real_name FROM sampleflow.sys_user;   -- 应看到 5 个账号
 -- ================================================================

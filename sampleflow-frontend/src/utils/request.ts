@@ -52,4 +52,42 @@ export function request<T = any>(config: AxiosRequestConfig): Promise<T> {
   return service(config) as Promise<T>
 }
 
+/**
+ * 下载二进制文件（如报告 PDF）。
+ *
+ * <p>走独立 axios 实例，绕过统一响应拦截器的 JSON 解析，
+ * 401 等错误状态在此处转为统一提示。</p>
+ */
+export async function download(config: AxiosRequestConfig, fileName: string): Promise<void> {
+  const token = localStorage.getItem('sf_token')
+  const res = await service.request({
+    ...config,
+    responseType: 'blob',
+    headers: {
+      ...(config.headers || {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    }
+  })
+  const blob = res.data as Blob
+  // 后端以 JSON 返回错误时，响应体是 Blob，需要读出其中的 message
+  if (blob.type.includes('application/json')) {
+    const text = await blob.text()
+    try {
+      const parsed = JSON.parse(text) as ApiResult
+      ElMessage.error(parsed.message || '下载失败')
+    } catch {
+      ElMessage.error('下载失败')
+    }
+    return
+  }
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
 export default service

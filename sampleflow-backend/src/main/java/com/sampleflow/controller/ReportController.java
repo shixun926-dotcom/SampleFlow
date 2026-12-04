@@ -6,9 +6,14 @@ import com.sampleflow.entity.TestReport;
 import com.sampleflow.entity.TestReportItem;
 import com.sampleflow.service.ReportService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -41,5 +46,21 @@ public class ReportController {
     @GetMapping("/{id}/items")
     public ApiResult<List<TestReportItem>> items(@PathVariable Long id) {
         return ApiResult.ok(reportService.listItems(id));
+    }
+
+    /**
+     * 下载报告 PDF（登录即可访问）
+     */
+    @GetMapping("/{id}/download")
+    public ResponseEntity<byte[]> download(@PathVariable Long id) {
+        byte[] pdf = reportService.readPdf(id);
+        TestReport report = reportService.getById(id);
+        String fileName = (report == null || report.getReportNo() == null ? "report" : report.getReportNo()) + ".pdf";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"" + fileName + "\"; filename*=UTF-8''" +
+                                URLEncoder.encode(fileName, StandardCharsets.UTF_8))
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 }
